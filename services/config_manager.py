@@ -1952,6 +1952,10 @@ class ConfigManager:
         from services.module_manager import get_bundled_skills_dir
 
         skill_dir = self._skill_dir_from_module(skill_module)
+        from services.personal_build import DISABLED_SKILLS
+
+        if skill_dir in DISABLED_SKILLS:
+            return None
 
         search_dirs = []
         bundled_dir = get_bundled_skills_dir()

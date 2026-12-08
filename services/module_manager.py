@@ -16,6 +16,7 @@ from api.interface import (
 from services.file import get_custom_skills_dir
 from services.features import drop_unreleased_features
 from services.platform_utils import drop_other_platform_properties
+from services.personal_build import DISABLED_SKILLS, skill_disabled
 from services.printr import Printr
 from skills.skill_base import Skill
 
@@ -75,6 +76,10 @@ class ModuleManager:
             finally:
                 sys.path.remove(path_to_add)
 
+        if skill_disabled(config.module):
+            raise FileNotFoundError(
+                f"Skill '{config.module}' is switched off in services/personal_build.py"
+            )
         skill_name, skill_path = ModuleManager.get_module_name_and_path(config.module)
         module = None
 
@@ -256,7 +261,7 @@ class ModuleManager:
                     skill_path = os.path.join(skills_dir, skill_name)
 
                     # Check if the path is a directory (to avoid non-folder files)
-                    if os.path.isdir(skill_path):
+                    if os.path.isdir(skill_path) and skill_name not in DISABLED_SKILLS:
                         # Construct the path to the default_config.yaml file
                         default_config_path = os.path.join(
                             skill_path, "default_config.yaml"
