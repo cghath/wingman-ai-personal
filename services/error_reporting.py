@@ -213,7 +213,10 @@ def _write_state(state: dict):
 def _is_allowed_build() -> bool:
     """Packaged builds report. A run from source only does with WINGMAN_SENTRY=1,
     so development errors do not use up the quota."""
-    return getattr(sys, "frozen", False) or os.environ.get("WINGMAN_SENTRY") == "1"
+    # Personal build: never. _start() is the only place the Sentry SDK is
+    # initialised, and it returns before doing so when this is False, so no
+    # setting, state file or environment variable can turn reporting on.
+    return False
 
 
 def init():
