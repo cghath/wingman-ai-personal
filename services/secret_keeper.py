@@ -1,7 +1,8 @@
 from os import path
 from typing import Dict, Any
 import yaml
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from services.local_guard import require_local_token
 from api.commands import PromptSecretCommand
 from services.config_manager import CONFIGS_DIR, SECRETS_FILE
 from services.file import get_writable_dir
@@ -28,18 +29,15 @@ class SecretKeeper(WebSocketUser):
 
             cls._instance.printr = Printr()
             cls._instance.router = APIRouter()
-            cls._instance.router.add_api_route(
-                methods=["GET"],
-                path="/secrets",
-                endpoint=cls._instance.get_secrets,
-                response_model=dict[str, Any],
-                tags=["secret"],
-            )
+            # Personal build: GET /secrets (every stored API key, to anyone
+            # who asked) is gone; nothing in a config-file setup needs it.
+            # Writing keys needs the local token (services/local_guard.py).
             cls._instance.router.add_api_route(
                 methods=["POST"],
                 path="/secrets",
                 endpoint=cls._instance.post_secrets,
                 tags=["secret"],
+                dependencies=[Depends(require_local_token)],
             )
 
             cls._instance.config_file = path.join(

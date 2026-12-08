@@ -107,7 +107,7 @@ from services import event_loop
 event_loop.install()
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.concurrency import asynccontextmanager
 from fastapi.routing import APIRoute
@@ -127,6 +127,12 @@ from services import error_reporting
 from services.avatar_studio import variant_file
 from services.file import get_generated_images_dir
 from services.secret_keeper import SecretKeeper
+from services.local_guard import (
+    LocalGuardMiddleware,
+    is_loopback_host,
+    require_local_token,
+    token_file_path,
+)
 from services.printr import Printr
 from services.websocket_user import WebSocketUser
 from services.mcp_oauth import CALLBACK_PATH, get_oauth_service
@@ -359,13 +365,17 @@ def custom_openapi():
 app.openapi = custom_openapi
 
 
+# Personal build: no other web origin may use the API (was allow_origins=["*"]
+# with credentials). The guard also refuses foreign Origins and Host names
+# outright, for WebSockets too. See services/local_guard.py.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(LocalGuardMiddleware)
 # if a class adds GET/POST endpoints, add them here:
 app.include_router(core.router)
 app.include_router(core.config_service.router)
@@ -526,7 +536,9 @@ async def websocket_global_audio_endpoint(websocket: WebSocket):
                 )
 
 
-@app.post("/start-secrets", tags=["main"])
+@app.post(
+    "/start-secrets", tags=["main"], dependencies=[Depends(require_local_token)]
+)
 async def start_secrets(secrets: dict[str, Any]):
     await secret_keeper.post_secrets(secrets)
     core.startup_errors = []
@@ -856,6 +868,16 @@ if __name__ == "__main__":
 
     host = args.host
     port = int(args.port)
+
+    # Personal build: the API has no login, so it stays on this machine.
+    if not is_loopback_host(host):
+        print(f"Refusing to listen on '{host}': this build only runs on 127.0.0.1.")
+        sys.exit(2)
+    printr.print(
+        f"Token for writing API keys over the API: {token_file_path()}",
+        color=LogType.SYSTEM,
+        server_only=True,
+    )
 
     try:
         loop = asyncio.get_running_loop()

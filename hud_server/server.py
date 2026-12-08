@@ -134,8 +134,8 @@ class HudServer:
         # Enable CORS for browser-based clients (OBS Browser Source, web overlays)
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=["*"],
-            allow_credentials=True,
+            allow_origins=[],  # personal build: no browser-based HUD clients
+            allow_credentials=False,
             allow_methods=["*"],
             allow_headers=["*"],
         )
