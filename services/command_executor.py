@@ -19,6 +19,11 @@ from services.printr import Printr
 
 printr = Printr()
 
+KEYS_PRESSED_NOTE = (
+    " (Keys pressed once. The real state is unknown to you; any later request "
+    "needs a new execute_command call.)"
+)
+
 
 def _command_has_effective_actions(command: CommandConfig) -> bool:
     """True if the command has at least one action the LLM can meaningfully trigger."""
@@ -227,7 +232,10 @@ class CommandExecutor:
             function_response = (
                 "\n".join(skill_func_responses)
                 if skill_func_responses
-                else (command.additional_context or "OK")
+                # Personal build: a small local model, told only "OK", starts
+                # to track the ship's state by itself and then answers
+                # "shields are on" without pressing anything.
+                else (command.additional_context or "OK") + KEYS_PRESSED_NOTE
             )
             return instant_response, function_response
         except Exception as e:
