@@ -17,6 +17,11 @@ DISABLED_SKILLS: frozenset[str] = frozenset(
         "sc_accountant",
         "radio_chatter",
         "auto_screenshot",
+        # Other games and services the user does not use.
+        "spotify",
+        "msfs2020_control",
+        "ats_telemetry",
+        "image_generation",
     }
 )
 
