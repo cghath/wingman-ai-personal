@@ -211,10 +211,12 @@ class ScSetRoute(Skill):
         time.sleep(self._number("results_pause", 1.5))
 
         self._click_at(positions["first_result"])
-        time.sleep(self._number("route_pause", 2.0))
+        time.sleep(self._number("route_pause", 3.5))
 
         self._click_at(positions["route_button"])
-        time.sleep(click_pause)
+        # The game works out the route after this click; closing the map too
+        # early can drop it.
+        time.sleep(max(click_pause, 1.5))
 
         if self._flag("close_map_after", True):
             self._tap(starmap_key)
