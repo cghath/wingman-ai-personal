@@ -1,11 +1,11 @@
-"""Refuel, and repair and restock, in Star Citizen by replaying recorded clicks.
+"""Refuel, repair and restock in Star Citizen by replaying recorded clicks.
 
 The maintenance screen is a mobiGlas app that is worked with the mouse, and
 where its buttons sit depends on the resolution and the game version. So the
-user records the clicks once, separately for the two macros "refuel" and
-"repair and restock": hover over a spot, say "save refuel step one", and so
-on in the order they are clicked. "Refuel" then presses the mobiGlas key,
-clicks the recorded spots one after the other and closes it.
+user records the clicks once, separately for the three macros refuel, repair
+and restock: hover over a spot, say "save refuel step one", and so on in the
+order they are clicked. "Refuel" then presses the mobiGlas key, clicks the
+recorded spots one after the other and closes it.
 
 Everything here is a command action bound to a fixed phrase in the Wingman's
 commands. There is no tool: the AI cannot start it and cannot claim it ran.
@@ -34,8 +34,9 @@ if TYPE_CHECKING:
 
 STEPS_FILE = "steps.json"
 MAX_STEPS = 6
-# Two separate click sequences: macro id -> how it is called when spoken.
-MACROS = {"refuel": "refuel", "repair": "repair and restock"}
+# Separate click sequences: macro id -> how it is called when spoken. Repair
+# and restock are apart because choosing one greys out the other in the game.
+MACROS = {"refuel": "refuel", "repair": "repair", "restock": "restock"}
 GAME_WINDOW_TITLE = "star citizen"
 
 
@@ -162,16 +163,18 @@ class ScServiceShip(Skill):
 
     @command_action(
         label="Run service macro",
-        description="Opens mobiGlas and replays the recorded clicks of one macro: refuel, repair (repair and restock) or both.",
+        description="Opens mobiGlas and replays the recorded clicks of a macro: refuel, repair, restock, several joined with + (repair+restock), or all.",
         respond="speak",
     )
     async def run_service(self, macro: str) -> str:
         if keyboard is None or mouse is None:
             return "Keyboard and mouse control are not available."
         macro = str(macro).strip().lower()
-        names = list(MACROS) if macro == "both" else [macro]
-        if any(name not in MACROS for name in names):
-            return "Unknown macro. Use refuel, repair or both."
+        # "all", or several joined with "+": each runs as its own visit to the
+        # maintenance screen, one after the other.
+        names = list(MACROS) if macro == "all" else [n.strip() for n in macro.split("+")]
+        if not names or any(name not in MACROS for name in names):
+            return "Unknown macro. Use refuel, repair, restock or all."
         macros = self._load_all()
         for name in names:
             problem = self._ready(name, macros[name])
@@ -192,11 +195,11 @@ class ScServiceShip(Skill):
         except Exception as e:
             self.log.error(f"ScServiceShip: sequence failed: {e}", server_only=True)
             return f"The service sequence failed: {e}"
-        return " and ".join(MACROS[name].capitalize() for name in names) + " clicks done."
+        return ", ".join(MACROS[name] for name in names).capitalize() + " clicks done."
 
     @command_action(
         label="Save service step",
-        description="Remembers where the mouse pointer is as click number `step` of the macro `macro` (refuel or repair).",
+        description="Remembers where the mouse pointer is as click number `step` of the macro `macro` (refuel, repair or restock).",
         respond="speak",
     )
     def save_service_step(self, macro: str, step: int) -> str:
@@ -204,7 +207,7 @@ class ScServiceShip(Skill):
             return "Mouse control is not available, so the step was not saved."
         macro = str(macro).strip().lower()
         if macro not in MACROS:
-            return "Unknown macro. Use refuel or repair."
+            return "Unknown macro. Use refuel, repair or restock."
         try:
             step = int(step)
         except (TypeError, ValueError):
@@ -226,13 +229,13 @@ class ScServiceShip(Skill):
 
     @command_action(
         label="Clear service steps",
-        description="Forgets the recorded clicks of the macro `macro` (refuel or repair).",
+        description="Forgets the recorded clicks of the macro `macro` (refuel, repair or restock).",
         respond="speak",
     )
     def clear_service_steps(self, macro: str) -> str:
         macro = str(macro).strip().lower()
         if macro not in MACROS:
-            return "Unknown macro. Use refuel or repair."
+            return "Unknown macro. Use refuel, repair or restock."
         macros = self._load_all()
         macros[macro] = {}
         try:
