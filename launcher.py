@@ -16,6 +16,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -31,6 +32,7 @@ else:
 USERDATA = os.path.join(ROOT, "userdata")
 SETTINGS_FILE = os.path.join(USERDATA, "launcher.json")
 LOG_DIR = os.path.join(USERDATA, "launcher-logs")
+STARTER_PACK = os.path.join(ROOT, "starter", "pack")
 VENV_PYTHON = os.path.join(ROOT, "venv", "Scripts", "python.exe")
 CORE_URL = "http://127.0.0.1:49111"
 PYTHON_VERSION = (3, 11)
@@ -88,6 +90,20 @@ def find_model_server(userdata: str = USERDATA) -> str | None:
         if found:
             return found[-1]
     return None
+
+
+def has_configs(userdata: str = USERDATA) -> bool:
+    return bool(glob.glob(os.path.join(userdata, "*", "configs", "settings.yaml")))
+
+
+def apply_starter_pack(pack: str = STARTER_PACK, userdata: str = USERDATA) -> bool:
+    """On a PC without Wingman configs, copy the starter pack in: the same
+    Wingmen, commands and skills as the PC the pack was made on. Never
+    touches configs that exist."""
+    if has_configs(userdata) or not os.path.isdir(pack):
+        return False
+    shutil.copytree(pack, userdata, dirs_exist_ok=True)
+    return True
 
 
 def model_command(server: str, settings: dict) -> list[str]:
@@ -283,6 +299,7 @@ def run_window() -> None:
     model = Child("model", lines, job)
     core = Child("wingman", lines, job)
     installer = Child("install", lines, job)
+    runner = Child("download", lines, job)
     state = {
         "settings": load_settings(),
         "wanted": False,  # the user pressed Start and not yet Stop
@@ -372,11 +389,13 @@ def run_window() -> None:
         settings = state["settings"]
         if not settings["use_local_model"] or model.running() or state["model_up"]:
             return
+        if runner.running():
+            return  # still unpacking
         if model_problem():
             return
         server = find_model_server()
-        if server is None or time.time() - os.path.getmtime(server) < 20:
-            return  # Wingman is still downloading it on its first start
+        if server is None:
+            return
         say("Starting the AI model...")
         model.start(model_command(server, settings), process_environment(settings),
                     cwd=os.path.dirname(server))  # fmt: skip
@@ -389,15 +408,39 @@ def run_window() -> None:
         if problem:
             messagebox.showwarning("Wingman Launcher", problem)
             return
-        state["wanted"] = True
-        os.makedirs(USERDATA, exist_ok=True)  # makes Wingman keep its data here
         settings = state["settings"]
+        os.makedirs(USERDATA, exist_ok=True)  # makes Wingman keep its data here
+        try:
+            if apply_starter_pack():
+                say("First start: the starter settings (Wingmen, commands, skills) were copied in.")
+        except OSError as e:
+            say(f"The starter settings could not be copied: {e}")
+        if settings["use_local_model"] and find_model_server() is None and not runner.running():
+            if not has_configs():
+                messagebox.showinfo(
+                    "Wingman Launcher",
+                    "Wingman has no settings yet. Switch off the local AI model in Settings, "
+                    "start Wingman once, then switch it on again.",
+                )
+                return
+            backend = "cuda" if list_graphics_cards() else "vulkan"
+            if not messagebox.askyesno(
+                "Wingman Launcher",
+                "The program that runs AI models (llama.cpp) is not on this PC yet.\n\n"
+                "Download it now from github.com/ggml-org/llama.cpp? "
+                "This is a few hundred MB and happens once.",
+            ):
+                return
+            say("Downloading the model runner. The AI model starts when it is finished.")
+            runner.start(
+                [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"),
+                 "get-runner", "--backend", backend],
+                process_environment(settings),
+            )  # fmt: skip
+        state["wanted"] = True
         if settings["use_local_model"]:
             sync_config(port=settings["port"])
             start_model_if_ready()
-            if find_model_server() is None:
-                say("The AI model starts once Wingman has downloaded its model runner "
-                    "(first start only).")  # fmt: skip
         if not core.running() and not state["core_up"]:
             say("Starting Wingman...")
             core.start([VENV_PYTHON, "main.py"], process_environment(settings))

@@ -1,0 +1,1962 @@
+command_categories:
+- id: 8483a2f5-5273-435f-82ee-561c5a485317
+  name: Vehicles - Seats and Operator Modes
+- id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  name: Vehicles - Cockpit
+- id: 5b30e3f5-1600-42fd-92f8-70a4eca4d8f5
+  name: Vehicles - Multi Function Displays (MFDs)
+- id: f65a8f08-4c7d-4a33-8473-96e00614504d
+  name: Vehicles - View
+- id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  name: Flight - Movement
+- id: d5d831d2-3990-41c8-afc3-c205c83f39b0
+  name: Flight - Quantum Travel
+- id: 4e9a4be4-a6e6-4052-9f5e-d84b2313cc33
+  name: Flight - Docking
+- id: eb2b63a4-251b-44f1-b6d2-3627e8e66083
+  name: Vehicle - Targeting
+- id: 05b98dde-b8b3-4bcc-85e5-50f60dfaa819
+  name: Vehicles - Target Cycling
+- id: 3282fd5c-9c32-4d27-adfa-d94f6f40e43e
+  name: Flight - Target Hailing
+- id: 8878cd3f-e81d-4cc5-b2ed-dd9337b52456
+  name: Flight - Rader
+- id: 971fcc06-4bb7-4cd7-b400-fefff52895de
+  name: Vehicles - Scanning
+- id: 59a1060a-0ea0-4a78-9d67-c56ad94b1e35
+  name: Vehicles - Mining
+- id: fb06c1c1-1816-4762-b260-d92d982c08d7
+  name: Vehicles - Salvage
+- id: 72be05a7-901f-4434-9f46-0e8e7d23b2f4
+  name: Turret Movement
+- id: 2e6724e6-3c0e-46b4-8fa8-3ca421817a2b
+  name: Turret Advanced
+- id: a0479a7c-e43f-427c-b626-a1a6ca1a7aef
+  name: Vehicles - Weapons
+- id: eafa5454-bb05-4e9a-821d-1495af21aeec
+  name: Vehicles - Missiles
+- id: 582b505e-1096-42c1-9a4f-ca3ba0a822ed
+  name: Vehicles - Shields and Countermeasures
+- id: 58262631-2984-4bf0-99ee-f409a753df44
+  name: Flight - Power
+- id: 03a87693-6612-4e26-b12a-9a5e373e3908
+  name: Flight - HUD
+- id: 7b4d2e70-c42d-4b43-8266-b82b39e6c9b9
+  name: Lights
+- id: 694101c8-03e2-409a-a72d-fb91257cdfc9
+  name: Vehicle - Mobiglas
+- id: 637bc298-676a-4db0-9b15-672851556c4b
+  name: Stop Watch
+- id: 4071a26c-8eb8-4957-b020-fb0b33c88fc6
+  name: On Foot - All
+- id: ed0f344b-15b1-4137-b082-4af9146f860a
+  name: E.V.A - All
+- id: 1432a1a3-ba9a-44f2-bf09-51c4f031e083
+  name: EVA - Zero-G Traversal
+- id: fb157d39-721c-4a2e-b647-03ad086f8eae
+  name: Ground Vehicle - General
+- id: cad82bbb-9265-4f60-9d1e-7eac1212ea4a
+  name: Ground Vehicle - Movement
+- id: 0906b726-4b7c-454f-b801-addaf11cb5e0
+  name: Electronic Access - Spectator
+- id: f3b10db4-70ca-4759-9ba6-83410b7d20d8
+  name: Social - General
+- id: 835b529f-0e16-487b-b480-6da182f25963
+  name: Social - Invites
+- id: 7bb8abde-743b-4928-aa44-1b5381e7ef65
+  name: Social - Emotes
+- id: b34906b8-0153-47cc-839e-df7e0d9e4625
+  name: Voip, Foip and Head Tracking
+- id: 90f81cd0-4aff-44cc-a4ef-43c73ec8d6e1
+  name: Quick Keys, Interactions, and Inner Thought
+- id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  name: Camera - Advanced Camera Controls
+commands:
+- actions:
+  - keyboard:
+      hotkey: alt gr
+      press: true
+  - wait: 0.55
+  - keyboard:
+      hold: 0.1
+      hotkey: r
+  - wait: 0.15
+  - keyboard:
+      hotkey: alt gr
+      release: true
+  additional_context: All ship systems turned on and ready for takeoff
+  category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  description: Power the ship up from cold and make it ready to fly. This is what "get ready", "spin her up", "start the ship" and "ready for departure" mean. The ship stays on the pad; nothing takes off.
+  force_instant_activation: false
+  instant_activation:
+  - Flight Ready
+  - Get ready
+  - Get the ship ready
+  - Power up the ship
+  - Spin her up
+  - Start the ship
+  - Start up
+  is_system_command: false
+  name: Flight Ready
+- actions:
+  - mouse:
+      button: middle
+  category_id: 8483a2f5-5273-435f-82ee-561c5a485317
+  description: 'Step to the next operator mode of the seat: flight, weapons, scanning, mining.'
+  force_instant_activation: false
+  instant_activation:
+  - Next mode
+  - Next operator mode
+  - Operator mode
+  - Switch operator mode
+  is_system_command: false
+  name: Next Operator Mode
+- actions:
+  - keyboard:
+      hotkey: alt gr
+      press: true
+  - wait: 0.25
+  - keyboard:
+      hold: 0.15
+      hotkey: l
+  - wait: 0.2
+  - keyboard:
+      hotkey: alt gr
+      release: true
+  category_id: 8483a2f5-5273-435f-82ee-561c5a485317
+  description: 'Night vision in the helmet or cockpit: amplify what little light there is. Not the headlights.'
+  force_instant_activation: false
+  instant_activation:
+  - Light amplification
+  - Night vision
+  - Night vision off
+  - Night vision on
+  - Toggle night vision
+  is_system_command: false
+  name: Toggle Light Amplification
+- actions:
+  - keyboard:
+      hotkey: alt gr
+      press: true
+  - wait: 0.35
+  - keyboard:
+      hold: 0.1
+      hotkey: k
+  - wait: 0.1
+  - keyboard:
+      hotkey: alt gr
+      release: true
+  category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  description: Lock the weapon hardpoints in place so they stop tracking.
+  force_instant_activation: false
+  instant_activation:
+  - Hardpoint lock
+  - Lock hardpoints
+  - Toggle hardpoint lock
+  - Unlock hardpoints
+  is_system_command: false
+  name: Toggle Hardpoint Lock
+- actions:
+  - keyboard:
+      hotkey: f4
+  category_id: f65a8f08-4c7d-4a33-8473-96e00614504d
+  description: Step to the next camera angle, without choosing a specific one.
+  force_instant_activation: false
+  instant_activation:
+  - Camera
+  - Change camera
+  - Cycle camera
+  - Cycle camera view
+  - Next camera
+  - Switch camera
+  is_system_command: false
+  name: Cycle Camera View
+- actions:
+  - keyboard:
+      hotkey: alt+c
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Hold the current speed without the throttle being touched, like cruise control in a car.
+  force_instant_activation: false
+  instant_activation:
+  - Cruise control
+  - Cruise control off
+  - Cruise control on
+  - Cruise mode
+  - Hold this speed
+  - Toggle cruise control
+  - Toggle cruise mode
+  is_system_command: false
+  name: Toggle Cruise Mode
+- actions:
+  - keyboard:
+      hotkey: c
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Let the ship drift instead of holding its heading, so the nose can point away from the direction of travel.
+  force_instant_activation: false
+  instant_activation:
+  - Couple
+  - Coupled mode
+  - Decouple
+  - Decoupled
+  - Decoupled mode
+  - Toggle decoupled
+  - Toggle decoupled mode
+  is_system_command: false
+  name: Toggle Decoupled Mode
+- actions:
+  - keyboard:
+      hotkey: n
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: The landing gear alone. Lower it or raise it. Nothing else happens, the ship is not landed and no autopilot is engaged.
+  force_instant_activation: false
+  instant_activation:
+  - Gear down
+  - Gear up
+  - Landing gear
+  - Landing gear down
+  - Landing gear up
+  - Lower landing gear
+  - Lower the landing gear
+  - Raise landing gear
+  - Raise the landing gear
+  - Toggle landing gear
+  is_system_command: false
+  name: Toggle Landing System
+- actions:
+  - keyboard:
+      hotkey: k
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Swivel the thrusters for vertical take-off and landing.
+  force_instant_activation: false
+  instant_activation:
+  - Toggle VTOL
+  - V toll
+  - VTOL
+  - VTOL off
+  - VTOL on
+  - Vertical thrusters
+  is_system_command: false
+  name: Toggle VToL
+- actions:
+  - keyboard:
+      hotkey: alt+k
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Step to the next saved flight configuration.
+  force_instant_activation: false
+  instant_activation:
+  - Change configuration
+  - Cycle configuration
+  - Next configuration
+  is_system_command: false
+  name: Cycle Configuration
+- actions:
+  - keyboard:
+      hold: 2.0
+      hotkey: n
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Hand the landing to the autopilot, which flies the ship down to the pad by itself. The speaker wants the ship landed, not the gear moved.
+  force_instant_activation: false
+  instant_activation:
+  - Auto land
+  - Autoland
+  - Autoland the ship
+  - Automatic landing
+  - Land the ship
+  - Land us
+  is_system_command: false
+  name: Autoland
+- actions:
+  - keyboard:
+      hotkey: alt+n
+  additional_context: Contacting ATC for clearance
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Open a channel to air traffic control without asking for anything specific yet.
+  force_instant_activation: false
+  instant_activation:
+  - ATC
+  - Call ATC
+  - Call the tower
+  - Contact ATC
+  - Contact the tower
+  - Hail ATC
+  - Hail the tower
+  - Open hangar doors
+  - Open the hangar
+  - Open the hangar doors
+  - Request clearance
+  - Request departure
+  - Request hangar
+  - Request landing
+  - Request landing permission
+  - Request permission to land
+  - Request permission to take off
+  - Request take off
+  - Request takeoff
+  is_system_command: false
+  name: Contact ATC
+- actions:
+  - keyboard:
+      hold: 2.0
+      hotkey: b
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: 'Switch the ship between its master modes: quantum travel, navigation and combat. For a speaker asking to change mode generally, not for a specific system like shields or weapons.'
+  force_instant_activation: false
+  instant_activation:
+  - Change mode
+  - Master mode
+  - Nav mode
+  - Navigation mode
+  - Quantum mode
+  - SCM
+  - SCM mode
+  - Switch master mode
+  - Switch mode
+  - Toggle master mode
+  is_system_command: false
+  name: Toggle Quantum or Navigation or SCM or Master Mode
+- actions:
+  - mouse:
+      button: left
+  additional_context: Energy burst fired, jump gate is opening
+  category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
+  description: Open a jump point to another star system. Not the in-system quantum jump.
+  force_instant_activation: false
+  instant_activation:
+  - Open jump gate
+  - Open jump point
+  - Open the jump gate
+  - Open the jump point
+  is_system_command: false
+  name: Open Jump Gate
+- actions:
+  - mouse:
+      button: left
+      hold: 2.0
+  category_id: d5d831d2-3990-41c8-afc3-c205c83f39b0
+  description: Spool the quantum drive and jump to the destination that is already marked. Travel across the system.
+  force_instant_activation: false
+  instant_activation:
+  - Engage
+  - Engage quantum
+  - Initiate quantum jump
+  - Make the jump
+  - Punch it
+  - Quantum
+  - Quantum jump
+  - Start quantum jump
+  is_system_command: false
+  name: Initiate Quantum Jump
+- actions:
+  - keyboard:
+      hotkey: alt+t
+  category_id: eb2b63a4-251b-44f1-b6d2-3627e8e66083
+  description: Drop the current target and lock onto nothing.
+  force_instant_activation: false
+  instant_activation:
+  - Clear target
+  - Drop target
+  - Drop the lock
+  - Unlock target
+  - Untarget
+  is_system_command: false
+  name: Clear Target
+- actions:
+  - keyboard:
+      hold: 2.0
+      hotkey: n
+  category_id: 4e9a4be4-a6e6-4052-9f5e-d84b2313cc33
+  description: Hand docking with a station or a larger ship to the autopilot. Docking, not landing on a surface or a pad.
+  force_instant_activation: false
+  instant_activation:
+  - Auto dock
+  - Autodock
+  - Autodock the ship
+  - Automatic docking
+  - Dock
+  - Dock the ship
+  - Dock us
+  is_system_command: false
+  name: Autodock
+- actions:
+  - keyboard:
+      hotkey: t
+  category_id: 05b98dde-b8b3-4bcc-85e5-50f60dfaa819
+  description: Step to the next target of any kind at all, friendly, neutral or hostile.
+  force_instant_activation: false
+  instant_activation:
+  - Cycle target
+  - Cycle targets
+  - Next target
+  - Target next
+  is_system_command: false
+  name: Cycle Target
+- actions:
+  - keyboard:
+      hotkey: '4'
+  category_id: 05b98dde-b8b3-4bcc-85e5-50f60dfaa819
+  description: 'Step to the next ship that is currently shooting at us. Narrower than hostile: only the ones actually attacking right now.'
+  force_instant_activation: false
+  instant_activation:
+  - Cycle attacker
+  - Next attacker
+  - Target attacker
+  - Target my attacker
+  - Who is shooting me
+  is_system_command: false
+  name: Cycle Attacker
+- actions:
+  - keyboard:
+      hotkey: '5'
+  category_id: 05b98dde-b8b3-4bcc-85e5-50f60dfaa819
+  description: Step to the next target that is hostile. Only enemies are stepped through, not everything in sight.
+  force_instant_activation: false
+  instant_activation:
+  - Cycle hostile
+  - Next enemy
+  - Next hostile
+  - Target enemy
+  - Target hostile
+  - Target nearest enemy
+  - Target nearest hostile
+  is_system_command: false
+  name: Cycle Hostile
+- actions:
+  - keyboard:
+      hotkey: tab
+  category_id: 8878cd3f-e81d-4cc5-b2ed-dd9337b52456
+  description: 'Send a scanner pulse to find what is around: rocks worth mining, ships, wrecks, signatures.'
+  force_instant_activation: false
+  instant_activation:
+  - Give me a ping
+  - Ping
+  - Ping the area
+  - Scan
+  - Scan the area
+  - Scanner ping
+  - Send a ping
+  is_system_command: false
+  name: Ping Area for Resources and Vehicles
+- actions:
+  - keyboard:
+      hotkey: alt
+      press: true
+  - mouse:
+      button: left
+  - keyboard:
+      hotkey: alt
+      release: true
+  category_id: 59a1060a-0ea0-4a78-9d67-c56ad94b1e35
+  description: Change to a different mining laser head.
+  force_instant_activation: false
+  instant_activation:
+  - Change mining laser
+  - Next mining laser
+  - Switch laser
+  - Switch mining laser
+  is_system_command: false
+  name: Switch Mining Laser
+- actions:
+  - keyboard:
+      hotkey: alt+j
+  category_id: 59a1060a-0ea0-4a78-9d67-c56ad94b1e35
+  description: Dump the cargo out of the hold, right now.
+  force_instant_activation: false
+  instant_activation:
+  - Dump cargo
+  - Dump the cargo
+  - Jettison cargo
+  - Jettison the cargo
+  is_system_command: false
+  name: Jettison Cargo
+- actions:
+  - keyboard:
+      hotkey: q
+  category_id: 72be05a7-901f-4434-9f46-0e8e7d23b2f4
+  description: Step through the turret's firing modes.
+  force_instant_activation: false
+  instant_activation:
+  - Cycle turret mode
+  - Next turret mode
+  - Turret mode
+  is_system_command: false
+  name: Cycle Turret Mode
+- actions:
+  - keyboard:
+      hotkey: e
+  category_id: 72be05a7-901f-4434-9f46-0e8e7d23b2f4
+  description: Turn the turret's gyro stabilisation on or off, so it stops drifting with the ship.
+  force_instant_activation: false
+  instant_activation:
+  - Gyro off
+  - Gyro on
+  - Gyro stabilization
+  - Toggle gyro
+  - Toggle turret stabilization
+  - Turret stabilization
+  is_system_command: false
+  name: Toggle Gyro Turret Stabilization
+- actions:
+  - keyboard:
+      hold: 3.0
+      hotkey: c
+  category_id: 2e6724e6-3c0e-46b4-8fa8-3ca421817a2b
+  description: Swing the turret back to point straight ahead.
+  force_instant_activation: false
+  instant_activation:
+  - Center the turret
+  - Center turret
+  - Recenter the turret
+  - Recenter turret
+  is_system_command: false
+  name: Recenter Turret
+- actions:
+  - keyboard:
+      hotkey: s
+  category_id: 2e6724e6-3c0e-46b4-8fa8-3ca421817a2b
+  description: Move to a different turret seat on the ship.
+  force_instant_activation: false
+  instant_activation:
+  - Change turret
+  - Change turret position
+  - Next turret
+  - Switch turret
+  is_system_command: false
+  name: Change Turret Position
+- actions:
+  - keyboard:
+      hotkey: g
+  category_id: a0479a7c-e43f-427c-b626-a1a6ca1a7aef
+  description: Switch the guns between gimballed aim, which follows the target, and fixed aim. About how the guns aim, not about powering them.
+  force_instant_activation: false
+  instant_activation:
+  - Fixed weapons
+  - Gimbal mode
+  - Gimbals
+  - Gimbals off
+  - Gimbals on
+  - Lock gimbals
+  - Toggle gimbals
+  - Unlock gimbals
+  is_system_command: false
+  name: Toggle Weapon Gimbals
+- actions:
+  - keyboard:
+      hotkey: alt gr
+      press: true
+  - wait: 0.1
+  - keyboard:
+      hold: 0.0
+      hotkey: g
+  - wait: 0.05
+  - keyboard:
+      hotkey: alt gr
+      release: true
+  category_id: a0479a7c-e43f-427c-b626-a1a6ca1a7aef
+  description: Step through the aiming modes of the weapons.
+  force_instant_activation: false
+  instant_activation:
+  - Aim mode
+  - Cycle aim mode
+  - Cycle weapon aim mode
+  - Next aim mode
+  is_system_command: false
+  name: Cycle Weapon Aim Mode
+- actions:
+  - keyboard:
+      hotkey: g
+  additional_context: Missile salvo size cycled by +1
+  category_id: eafa5454-bb05-4e9a-821d-1495af21aeec
+  description: Arm one more missile for the next salvo, raising how many fire at once.
+  force_instant_activation: false
+  instant_activation:
+  - Add a missile
+  - Add missile
+  - Arm another missile
+  - Increase missiles
+  - More missiles
+  - One more missile
+  is_system_command: false
+  name: More missiles
+- actions:
+  - keyboard:
+      hotkey: alt+g
+  additional_context: Missile salvo size set to one
+  category_id: eafa5454-bb05-4e9a-821d-1495af21aeec
+  description: Set the armed missile count back to the start.
+  force_instant_activation: false
+  instant_activation:
+  - Clear missiles
+  - Reset missile count
+  - Reset missiles
+  is_system_command: false
+  name: Reset missiles
+- actions:
+  - keyboard:
+      hotkey: h
+  category_id: 582b505e-1096-42c1-9a4f-ca3ba0a822ed
+  description: Fire flares that pull heat-seeking missiles away from the ship.
+  force_instant_activation: false
+  instant_activation:
+  - Countermeasures
+  - Decoy
+  - Deploy countermeasures
+  - Deploy flares
+  - Flare
+  - Flares
+  - Flares flares flares
+  - Launch decoy
+  - Launch flares
+  - Pop flares
+  is_system_command: false
+  name: Launch Countermeasure Decoy
+- actions:
+  - keyboard:
+      hotkey: alt gr
+      press: true
+  - wait: 0.2
+  - keyboard:
+      hold: 0.1
+      hotkey: h
+  - wait: 0.05
+  - keyboard:
+      hotkey: alt gr
+      release: true
+  additional_context: Decoy count configuration increased for next use of decoy countermeasures
+  category_id: 582b505e-1096-42c1-9a4f-ca3ba0a822ed
+  description: Raise how many decoys go out per launch. Does not fire anything.
+  force_instant_activation: false
+  instant_activation:
+  - Increase decoys
+  - Increase flares
+  - More decoys
+  - More flares
+  is_system_command: false
+  name: Increase Decoys
+- actions:
+  - keyboard:
+      hotkey: alt+h
+  additional_context: Decoy count configuration decreased for next use of decoy countermeasures
+  category_id: 582b505e-1096-42c1-9a4f-ca3ba0a822ed
+  description: Lower how many decoys go out per launch. Does not fire anything.
+  force_instant_activation: false
+  instant_activation:
+  - Decrease decoys
+  - Decrease flares
+  - Fewer decoys
+  - Fewer flares
+  - Less decoys
+  - Less flares
+  is_system_command: false
+  name: Decrease Decoys
+- actions:
+  - keyboard:
+      hotkey: j
+  category_id: 582b505e-1096-42c1-9a4f-ca3ba0a822ed
+  description: Fire chaff that jams radar-guided missiles. Noise, not flares.
+  force_instant_activation: false
+  instant_activation:
+  - Chaff
+  - Deploy chaff
+  - Deploy noise
+  - Launch chaff
+  - Launch noise
+  - Noise
+  - Pop chaff
+  is_system_command: false
+  name: Launch Countermeasure Noise
+- actions:
+  - keyboard:
+      hotkey: u
+  additional_context: Vehicles power generators turned off. Vehicle is without power now.
+  category_id: 58262631-2984-4bf0-99ee-f409a753df44
+  description: The ship's main power, everything at once. Not one of the individual systems.
+  force_instant_activation: false
+  instant_activation:
+  - Main power
+  - Main power off
+  - Main power on
+  - Power down
+  - Power off
+  - Power on
+  - Shut down
+  - Shut the ship down
+  - Toggle main power
+  - Toggle power
+  is_system_command: false
+  name: Toggle Main Power On or Off
+- actions:
+  - keyboard:
+      hotkey: i
+  category_id: 58262631-2984-4bf0-99ee-f409a753df44
+  description: Power to the thrusters, on or off. One of four separate power switches, and the one about moving.
+  force_instant_activation: false
+  instant_activation:
+  - Engines off
+  - Engines on
+  - Thrusters off
+  - Thrusters on
+  - Toggle engines
+  - Toggle thrusters
+  is_system_command: false
+  name: Toggle Thrusters
+- actions:
+  - keyboard:
+      hotkey: o
+  category_id: 58262631-2984-4bf0-99ee-f409a753df44
+  description: Power to the shields, on or off.
+  force_instant_activation: false
+  instant_activation:
+  - Cycle shields
+  - Lower shields
+  - Raise shields
+  - Shields down
+  - Shields off
+  - Shields on
+  - Shields up
+  - Toggle shields
+  - Turn off shields
+  - Turn off the shields
+  - Turn on shields
+  - Turn on the shields
+  - Turn shield off
+  - Turn shield on
+  - Turn shields off
+  - Turn shields on
+  is_system_command: false
+  name: Toggle Shields
+- actions:
+  - keyboard:
+      hotkey: p
+  category_id: 58262631-2984-4bf0-99ee-f409a753df44
+  description: Power to the weapons, on or off. Arming the guns, not firing them and not changing how they aim.
+  force_instant_activation: false
+  instant_activation:
+  - Arm weapons
+  - Disarm weapons
+  - Power up the guns
+  - Toggle weapons
+  - Weapons off
+  - Weapons on
+  - Weapons power
+  is_system_command: false
+  name: Toggle Weapons
+- actions:
+  - keyboard:
+      hotkey: l
+  category_id: 7b4d2e70-c42d-4b43-8266-b82b39e6c9b9
+  description: The ship's exterior lights, on or off.
+  force_instant_activation: false
+  instant_activation:
+  - Headlights off
+  - Headlights on
+  - Lights off
+  - Lights on
+  - Toggle headlights
+  - Toggle lights
+  - Turn off the headlights
+  - Turn off the lights
+  - Turn on the headlights
+  - Turn on the lights
+  is_system_command: false
+  name: Toggle Headlights
+- actions:
+  - keyboard:
+      hotkey: alt+f
+  category_id: 90f81cd0-4aff-44cc-a4ef-43c73ec8d6e1
+  description: Open the interaction wheel for whatever the player is looking at.
+  force_instant_activation: false
+  instant_activation:
+  - Inner thought
+  - Inner thought menu
+  - Interact
+  - Interaction menu
+  - Open interaction menu
+  is_system_command: false
+  name: Open Inner Thought Menu
+- actions:
+  - keyboard:
+      hotkey: i
+  category_id: 90f81cd0-4aff-44cc-a4ef-43c73ec8d6e1
+  description: Open the player's own inventory to see what they are carrying.
+  force_instant_activation: false
+  instant_activation:
+  - Inventory
+  - Open inventory
+  - Open my inventory
+  - Show inventory
+  is_system_command: false
+  name: Inventory
+- actions:
+  - keyboard:
+      hold: 3.0
+      hotkey: i
+  category_id: 90f81cd0-4aff-44cc-a4ef-43c73ec8d6e1
+  description: Take items from a body, a crate or a wreck. Someone else's things, not the player's own inventory.
+  force_instant_activation: false
+  instant_activation:
+  - Loot
+  - Loot it
+  - Loot the body
+  - Loot this
+  is_system_command: false
+  name: Loot
+- actions:
+  - keyboard:
+      hotkey: f4
+      press: true
+  - wait: 1.4
+  - keyboard:
+      hold: 4.0
+      hotkey: num 1
+  - wait: 0.65
+  - keyboard:
+      hotkey: f4
+      release: true
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Store the current camera angle as view number one. Saving a view, not going to one.
+  force_instant_activation: false
+  instant_activation:
+  - Save camera 1
+  - Save camera one
+  - Save view 1
+  - Save view one
+  is_system_command: false
+  name: Save View 1
+- actions:
+  - keyboard:
+      hotkey: f4
+      press: true
+  - wait: 0.65
+  - keyboard:
+      hold: 4.0
+      hotkey: num 2
+  - wait: 0.2
+  - keyboard:
+      hotkey: f4
+      release: true
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Store the current camera angle as view number two. Saving a view, not going to one.
+  force_instant_activation: false
+  instant_activation:
+  - Save camera 2
+  - Save camera two
+  - Save view 2
+  - Save view to
+  - Save view two
+  is_system_command: false
+  name: Save View 2
+- actions:
+  - keyboard:
+      hotkey: f4
+      press: true
+  - wait: 0.8
+  - keyboard:
+      hold: 4.0
+      hotkey: num 3
+  - wait: 0.35
+  - keyboard:
+      hotkey: f4
+      release: true
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Store the current camera angle as view number three. Saving a view, not going to one.
+  force_instant_activation: false
+  instant_activation:
+  - Save camera 3
+  - Save camera three
+  - Save view 3
+  - Save view three
+  is_system_command: false
+  name: Save View 3
+- actions:
+  - keyboard:
+      hotkey: f4
+      press: true
+  - wait: 0.55
+  - keyboard:
+      hold: 0.1
+      hotkey: num 1
+  - wait: 0.3
+  - keyboard:
+      hotkey: f4
+      release: true
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Jump to saved camera view number one.
+  force_instant_activation: false
+  instant_activation:
+  - Camera 1
+  - Camera one
+  - Go to view 1
+  - Go to view one
+  - View 1
+  - View one
+  is_system_command: false
+  name: View 1
+- actions:
+  - keyboard:
+      hotkey: alt+n
+  - keyboard:
+      hotkey: u
+  - keyboard:
+      hotkey: i
+  - wait: 4.0
+  - keyboard:
+      hold: 0.75
+      hotkey: space
+  - wait: 2.0
+  - keyboard:
+      hotkey: n
+  - keyboard:
+      hotkey: k
+  additional_context: Start-request sent to ATC, energy systems and engines turned on, Liftoff completed, landing gear retracted and VTOL disabled
+  description: 'The whole automated departure run as one macro: clearance, power, lift-off and gear, without the pilot doing any of it. Only when the speaker names the sequence itself or asks for the entire departure to be done for them. Wanting the ship made ready is Flight Ready, not this.'
+  force_instant_activation: false
+  instant_activation:
+  - Launch Sequence
+  - Start launch sequence
+  - Take off sequence
+  - Takeoff sequence
+  is_system_command: false
+  name: Launch Sequence
+- actions:
+  - keyboard:
+      hotkey: k
+  - keyboard:
+      hotkey: n
+  - wait: 7.0
+  - keyboard:
+      hold: 5.0
+      hotkey: n
+  - wait: 7.0
+  - keyboard:
+      hotkey: i
+  - keyboard:
+      hotkey: u
+  additional_context: VTOL enabled, landing gear deployed, ship landed and engines and energy systems turned off. Touchdown and landing sequence complete
+  description: 'The whole automated arrival in one go: gear, approach and touchdown together. Only for a speaker who names the sequence itself or asks for everything to be done for them at once.'
+  force_instant_activation: false
+  instant_activation:
+  - Landing Sequence
+  - Start landing sequence
+  is_system_command: false
+  name: Landing Sequence
+- actions:
+  - keyboard:
+      hotkey: f4
+      press: true
+  - wait: 0.6
+  - keyboard:
+      hold: 0.1
+      hotkey: num 2
+  - wait: 0.15
+  - keyboard:
+      hotkey: f4
+      release: true
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Jump to saved camera view number two.
+  force_instant_activation: false
+  instant_activation:
+  - Camera 2
+  - Camera two
+  - Go to view 2
+  - Go to view two
+  - View 2
+  - View to
+  - View two
+  is_system_command: false
+  name: View 2
+- actions:
+  - keyboard:
+      hotkey: f4
+      press: true
+  - wait: 0.6
+  - keyboard:
+      hold: 0.1
+      hotkey: num 3
+  - wait: 0.15
+  - keyboard:
+      hotkey: f4
+      release: true
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Jump to saved camera view number three.
+  force_instant_activation: false
+  instant_activation:
+  - Camera 3
+  - Camera three
+  - Go to view 3
+  - Go to view three
+  - View 3
+  - View three
+  is_system_command: false
+  name: View 3
+- actions:
+  - keyboard:
+      hotkey: num 0
+  category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
+  description: Delete a stored camera view.
+  force_instant_activation: false
+  instant_activation:
+  - Clear saved view
+  - Clear view
+  - Delete saved view
+  - Reset view
+  is_system_command: false
+  name: Clear Saved View
+- actions:
+  - keyboard:
+      hotkey: m
+  category_id: 8483a2f5-5273-435f-82ee-561c5a485317
+  description: Switch the ship between mining and salvage operation.
+  force_instant_activation: false
+  instant_activation:
+  - Mining mode
+  - Salvage mode
+  - Switch to mining
+  - Switch to salvage
+  - Toggle mining mode
+  - Toggle salvage mode
+  is_system_command: false
+  name: Toggle Mining or Salvage Mode
+- actions:
+  - skill_action:
+      function_name: save_starmap_position
+      parameters:
+        spot: search_box
+      skill_name: ScSetRoute
+  description: 'Setup for the route skill: remember the mouse position as the starmap search box.'
+  force_instant_activation: true
+  instant_activation:
+  - Save search
+  - Save search bar
+  - Save search box
+  - Save star map search bar
+  - Save star map search box
+  - Save starmap search bar
+  - Save starmap search box
+  - Save start map search box
+  - Save the search bar
+  - Save the search box
+  is_system_command: false
+  name: Save Starmap Search Box
+- actions:
+  - skill_action:
+      function_name: save_starmap_position
+      parameters:
+        spot: first_result
+      skill_name: ScSetRoute
+  description: 'Setup for the route skill: remember the mouse position as the starmap first result.'
+  force_instant_activation: true
+  instant_activation:
+  - Save first result
+  - Save the first result
+  - Save starmap first result
+  - Save star map first result
+  - Save start map first result
+  is_system_command: false
+  name: Save Starmap First Result
+- actions:
+  - skill_action:
+      function_name: save_starmap_position
+      parameters:
+        spot: route_button
+      skill_name: ScSetRoute
+  description: 'Setup for the route skill: remember the mouse position as the starmap route button.'
+  force_instant_activation: true
+  instant_activation:
+  - Save route button
+  - Save the route button
+  - Save set route button
+  - Save root button
+  - Save set root button
+  - Save starmap route button
+  - Save star map route button
+  - Save start map route button
+  is_system_command: false
+  name: Save Starmap Route Button
+- actions:
+  - skill_action:
+      function_name: confirm_route_phrase
+      skill_name: ScSetRoute
+  description: 'Route skill: confirm route that is waiting for confirmation.'
+  force_instant_activation: true
+  instant_activation:
+  - Affirmative
+  - Confirm
+  - Confirm root
+  - Confirm route
+  - Confirm the route
+  - Confirmed
+  - 'Yes'
+  - Yes confirm
+  - Yes confirm route
+  - Yes please
+  is_system_command: false
+  name: Confirm Route
+- actions:
+  - skill_action:
+      function_name: cancel_route
+      skill_name: ScSetRoute
+  description: 'Route skill: cancel route that is waiting for confirmation.'
+  force_instant_activation: true
+  instant_activation:
+  - Cancel route
+  - Cancel the route
+  - Cancel root
+  is_system_command: false
+  name: Cancel Route
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: refuel
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: refuel.'
+  force_instant_activation: true
+  instant_activation:
+  - Refuel
+  - Refuel the ship
+  - Refuel ship
+  - Fuel up
+  - Fill her up
+  - Top off the fuel
+  is_system_command: false
+  name: Refuel
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: repair
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: repair.'
+  force_instant_activation: true
+  instant_activation:
+  - Repair
+  - Repair the ship
+  - Repair ship
+  - Fix the ship
+  is_system_command: false
+  name: Repair
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: restock
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: restock.'
+  force_instant_activation: true
+  instant_activation:
+  - Restock
+  - Restock the ship
+  - Restock ship
+  - Rearm
+  - Rearm the ship
+  - Rearm ship
+  - Reload the ship
+  is_system_command: false
+  name: Restock
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: repair+restock
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: repair then restock.'
+  force_instant_activation: true
+  instant_activation:
+  - Repair and restock
+  - Restock and repair
+  - Repair and rearm
+  - Rearm and repair
+  is_system_command: false
+  name: Repair then Restock
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: refuel+restock
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: refuel then restock.'
+  force_instant_activation: true
+  instant_activation:
+  - Refuel and rearm
+  - Rearm and refuel
+  - Refuel and restock
+  - Restock and refuel
+  is_system_command: false
+  name: Refuel then Restock
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: refuel+repair
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: refuel then repair.'
+  force_instant_activation: true
+  instant_activation:
+  - Refuel and repair
+  - Repair and refuel
+  is_system_command: false
+  name: Refuel then Repair
+- actions:
+  - skill_action:
+      function_name: run_service
+      parameters:
+        macro: all
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: full service.'
+  force_instant_activation: true
+  instant_activation:
+  - Full service
+  - Service the ship
+  - Service ship
+  - Repair refuel and rearm
+  - Repair refuel and restock
+  - Refuel repair and restock
+  - Refuel repair and rearm
+  - Repair restock and refuel
+  is_system_command: false
+  name: Full Service
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: refuel
+        step: 1
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save refuel step 1.'
+  force_instant_activation: true
+  instant_activation:
+  - Save refuel step one
+  - Save refuel step 1
+  - Refuel step one
+  - Refuel step 1
+  is_system_command: false
+  name: Save Refuel Step 1
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: refuel
+        step: 2
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save refuel step 2.'
+  force_instant_activation: true
+  instant_activation:
+  - Save refuel step two
+  - Save refuel step 2
+  - Refuel step two
+  - Refuel step 2
+  - Save refuel step to
+  - Save refuel step too
+  is_system_command: false
+  name: Save Refuel Step 2
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: refuel
+        step: 3
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save refuel step 3.'
+  force_instant_activation: true
+  instant_activation:
+  - Save refuel step three
+  - Save refuel step 3
+  - Refuel step three
+  - Refuel step 3
+  is_system_command: false
+  name: Save Refuel Step 3
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: refuel
+        step: 4
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save refuel step 4.'
+  force_instant_activation: true
+  instant_activation:
+  - Save refuel step four
+  - Save refuel step 4
+  - Refuel step four
+  - Refuel step 4
+  - Save refuel step for
+  is_system_command: false
+  name: Save Refuel Step 4
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: refuel
+        step: 5
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save refuel step 5.'
+  force_instant_activation: true
+  instant_activation:
+  - Save refuel step five
+  - Save refuel step 5
+  - Refuel step five
+  - Refuel step 5
+  is_system_command: false
+  name: Save Refuel Step 5
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: refuel
+        step: 6
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save refuel step 6.'
+  force_instant_activation: true
+  instant_activation:
+  - Save refuel step six
+  - Save refuel step 6
+  - Refuel step six
+  - Refuel step 6
+  is_system_command: false
+  name: Save Refuel Step 6
+- actions:
+  - skill_action:
+      function_name: clear_service_steps
+      parameters:
+        macro: refuel
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: clear refuel steps.'
+  force_instant_activation: true
+  instant_activation:
+  - Clear refuel steps
+  - Clear the refuel steps
+  - Reset refuel steps
+  is_system_command: false
+  name: Clear Refuel Steps
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: repair
+        step: 1
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save repair step 1.'
+  force_instant_activation: true
+  instant_activation:
+  - Save repair step one
+  - Save repair step 1
+  - Repair step one
+  - Repair step 1
+  is_system_command: false
+  name: Save Repair Step 1
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: repair
+        step: 2
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save repair step 2.'
+  force_instant_activation: true
+  instant_activation:
+  - Save repair step two
+  - Save repair step 2
+  - Repair step two
+  - Repair step 2
+  - Save repair step to
+  - Save repair step too
+  is_system_command: false
+  name: Save Repair Step 2
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: repair
+        step: 3
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save repair step 3.'
+  force_instant_activation: true
+  instant_activation:
+  - Save repair step three
+  - Save repair step 3
+  - Repair step three
+  - Repair step 3
+  is_system_command: false
+  name: Save Repair Step 3
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: repair
+        step: 4
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save repair step 4.'
+  force_instant_activation: true
+  instant_activation:
+  - Save repair step four
+  - Save repair step 4
+  - Repair step four
+  - Repair step 4
+  - Save repair step for
+  is_system_command: false
+  name: Save Repair Step 4
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: repair
+        step: 5
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save repair step 5.'
+  force_instant_activation: true
+  instant_activation:
+  - Save repair step five
+  - Save repair step 5
+  - Repair step five
+  - Repair step 5
+  is_system_command: false
+  name: Save Repair Step 5
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: repair
+        step: 6
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save repair step 6.'
+  force_instant_activation: true
+  instant_activation:
+  - Save repair step six
+  - Save repair step 6
+  - Repair step six
+  - Repair step 6
+  is_system_command: false
+  name: Save Repair Step 6
+- actions:
+  - skill_action:
+      function_name: clear_service_steps
+      parameters:
+        macro: repair
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: clear repair steps.'
+  force_instant_activation: true
+  instant_activation:
+  - Clear repair steps
+  - Clear the repair steps
+  - Reset repair steps
+  is_system_command: false
+  name: Clear Repair Steps
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: restock
+        step: 1
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save restock step 1.'
+  force_instant_activation: true
+  instant_activation:
+  - Save restock step one
+  - Save restock step 1
+  - Restock step one
+  - Restock step 1
+  - Save rearm step one
+  - Save rearm step 1
+  - Rearm step one
+  - Rearm step 1
+  is_system_command: false
+  name: Save Restock Step 1
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: restock
+        step: 2
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save restock step 2.'
+  force_instant_activation: true
+  instant_activation:
+  - Save restock step two
+  - Save restock step 2
+  - Restock step two
+  - Restock step 2
+  - Save restock step to
+  - Save restock step too
+  - Save rearm step two
+  - Save rearm step 2
+  - Rearm step two
+  - Rearm step 2
+  - Save rearm step to
+  - Save rearm step too
+  is_system_command: false
+  name: Save Restock Step 2
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: restock
+        step: 3
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save restock step 3.'
+  force_instant_activation: true
+  instant_activation:
+  - Save restock step three
+  - Save restock step 3
+  - Restock step three
+  - Restock step 3
+  - Save rearm step three
+  - Save rearm step 3
+  - Rearm step three
+  - Rearm step 3
+  is_system_command: false
+  name: Save Restock Step 3
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: restock
+        step: 4
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save restock step 4.'
+  force_instant_activation: true
+  instant_activation:
+  - Save restock step four
+  - Save restock step 4
+  - Restock step four
+  - Restock step 4
+  - Save restock step for
+  - Save rearm step four
+  - Save rearm step 4
+  - Rearm step four
+  - Rearm step 4
+  - Save rearm step for
+  is_system_command: false
+  name: Save Restock Step 4
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: restock
+        step: 5
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save restock step 5.'
+  force_instant_activation: true
+  instant_activation:
+  - Save restock step five
+  - Save restock step 5
+  - Restock step five
+  - Restock step 5
+  - Save rearm step five
+  - Save rearm step 5
+  - Rearm step five
+  - Rearm step 5
+  is_system_command: false
+  name: Save Restock Step 5
+- actions:
+  - skill_action:
+      function_name: save_service_step
+      parameters:
+        macro: restock
+        step: 6
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: save restock step 6.'
+  force_instant_activation: true
+  instant_activation:
+  - Save restock step six
+  - Save restock step 6
+  - Restock step six
+  - Restock step 6
+  - Save rearm step six
+  - Save rearm step 6
+  - Rearm step six
+  - Rearm step 6
+  is_system_command: false
+  name: Save Restock Step 6
+- actions:
+  - skill_action:
+      function_name: clear_service_steps
+      parameters:
+        macro: restock
+      skill_name: ScServiceShip
+  description: 'Landing pad macro: clear restock steps.'
+  force_instant_activation: true
+  instant_activation:
+  - Clear restock steps
+  - Clear the restock steps
+  - Reset restock steps
+  - Clear rearm steps
+  - Reset rearm steps
+  is_system_command: false
+  name: Clear Restock Steps
+- actions:
+  - keyboard:
+      hotkey: '-'
+      hotkey_codes:
+      - 12
+      hotkey_extended: false
+  category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  description: Open every door and ramp of the ship at once.
+  force_instant_activation: false
+  instant_activation:
+  - Open all doors
+  - Open the doors
+  - Open doors
+  - Doors open
+  - Open all the doors
+  - Open the ramp
+  - Open ramp
+  - Ramp down
+  - Lower the ramp
+  is_system_command: false
+  name: Open All Doors
+- actions:
+  - keyboard:
+      hotkey: '='
+      hotkey_codes:
+      - 13
+      hotkey_extended: false
+  category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  description: Close every door and ramp of the ship at once.
+  force_instant_activation: false
+  instant_activation:
+  - Close all doors
+  - Close the doors
+  - Close doors
+  - Doors closed
+  - Doors close
+  - Close all the doors
+  - Close the ramp
+  - Close ramp
+  - Ramp up
+  - Raise the ramp
+  is_system_command: false
+  name: Close All Doors
+- actions:
+  - keyboard:
+      hotkey: ''''
+      hotkey_codes:
+      - 40
+      hotkey_extended: false
+  category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  description: Lock every door of the ship so nobody else can open them.
+  force_instant_activation: false
+  instant_activation:
+  - Lock all doors
+  - Lock the doors
+  - Lock doors
+  - Doors locked
+  - Lock all the doors
+  - Lock the ship
+  - Lock up
+  - Lock it up
+  is_system_command: false
+  name: Lock All Doors
+- actions:
+  - keyboard:
+      hotkey: ;
+      hotkey_codes:
+      - 39
+      hotkey_extended: false
+  category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
+  description: Unlock every door of the ship.
+  force_instant_activation: false
+  instant_activation:
+  - Unlock all doors
+  - Unlock the doors
+  - Unlock doors
+  - Doors unlocked
+  - Unlock all the doors
+  - Unlock the ship
+  is_system_command: false
+  name: Unlock All Doors
+- name: Route to Mission
+  description: 'Macro: route to the tracked mission.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Route to mission
+  - Route to the mission
+  - Route to my mission
+  - Route to the contract
+  - Route to the objective
+  - Route to mission marker
+  - Route to the mission marker
+  - Route me to mission
+  - Route me to the mission
+  - Route me to my mission
+  - Route me to the contract
+  - Route me to the objective
+  - Route me to mission marker
+  - Route me to the mission marker
+  - Set route to mission
+  - Set route to the mission
+  - Set route to my mission
+  - Set route to the contract
+  - Set route to the objective
+  - Set route to mission marker
+  - Set route to the mission marker
+  - Set a route to mission
+  - Set a route to the mission
+  - Set a route to my mission
+  - Set a route to the contract
+  - Set a route to the objective
+  - Set a route to mission marker
+  - Set a route to the mission marker
+  - Set course for mission
+  - Set course for the mission
+  - Set course for my mission
+  - Set course for the contract
+  - Set course for the objective
+  - Set course for mission marker
+  - Set course for the mission marker
+  - Set a course for mission
+  - Set a course for the mission
+  - Set a course for my mission
+  - Set a course for the contract
+  - Set a course for the objective
+  - Set a course for mission marker
+  - Set a course for the mission marker
+  - Set course to mission
+  - Set course to the mission
+  - Set course to my mission
+  - Set course to the contract
+  - Set course to the objective
+  - Set course to mission marker
+  - Set course to the mission marker
+  - Plot a course to mission
+  - Plot a course to the mission
+  - Plot a course to my mission
+  - Plot a course to the contract
+  - Plot a course to the objective
+  - Plot a course to mission marker
+  - Plot a course to the mission marker
+  - Plot a route to mission
+  - Plot a route to the mission
+  - Plot a route to my mission
+  - Plot a route to the contract
+  - Plot a route to the objective
+  - Plot a route to mission marker
+  - Plot a route to the mission marker
+  - Navigate to mission
+  - Navigate to the mission
+  - Navigate to my mission
+  - Navigate to the contract
+  - Navigate to the objective
+  - Navigate to mission marker
+  - Navigate to the mission marker
+  - Take me to mission
+  - Take me to the mission
+  - Take me to my mission
+  - Take me to the contract
+  - Take me to the objective
+  - Take me to mission marker
+  - Take me to the mission marker
+  - Mission route
+  - Route mission
+  - Set mission route
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: run_service
+      parameters:
+        macro: mission
+- name: Save Mission Step 1
+  description: 'Macro: save mission route step 1.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Save mission step one
+  - Mission step one
+  - Save mission route step one
+  - Save mission step 1
+  - Mission step 1
+  - Save mission route step 1
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: save_service_step
+      parameters:
+        macro: mission
+        step: 1
+- name: Save Mission Step 2
+  description: 'Macro: save mission route step 2.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Save mission step two
+  - Mission step two
+  - Save mission route step two
+  - Save mission step 2
+  - Mission step 2
+  - Save mission route step 2
+  - Save mission step to
+  - Mission step to
+  - Save mission route step to
+  - Save mission step too
+  - Mission step too
+  - Save mission route step too
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: save_service_step
+      parameters:
+        macro: mission
+        step: 2
+- name: Save Mission Step 3
+  description: 'Macro: save mission route step 3.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Save mission step three
+  - Mission step three
+  - Save mission route step three
+  - Save mission step 3
+  - Mission step 3
+  - Save mission route step 3
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: save_service_step
+      parameters:
+        macro: mission
+        step: 3
+- name: Save Mission Step 4
+  description: 'Macro: save mission route step 4.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Save mission step four
+  - Mission step four
+  - Save mission route step four
+  - Save mission step 4
+  - Mission step 4
+  - Save mission route step 4
+  - Save mission step for
+  - Mission step for
+  - Save mission route step for
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: save_service_step
+      parameters:
+        macro: mission
+        step: 4
+- name: Save Mission Step 5
+  description: 'Macro: save mission route step 5.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Save mission step five
+  - Mission step five
+  - Save mission route step five
+  - Save mission step 5
+  - Mission step 5
+  - Save mission route step 5
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: save_service_step
+      parameters:
+        macro: mission
+        step: 5
+- name: Save Mission Step 6
+  description: 'Macro: save mission route step 6.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Save mission step six
+  - Mission step six
+  - Save mission route step six
+  - Save mission step 6
+  - Mission step 6
+  - Save mission route step 6
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: save_service_step
+      parameters:
+        macro: mission
+        step: 6
+- name: Clear Mission Steps
+  description: 'Macro: clear mission route steps.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Clear mission steps
+  - Clear the mission steps
+  - Reset mission steps
+  - Clear mission route steps
+  actions:
+  - skill_action:
+      skill_name: ScServiceShip
+      function_name: clear_service_steps
+      parameters:
+        macro: mission
+created_with_version: 3.2.16
+description: 'Your ship''s board computer. Controls all ship systems and executes commands.
+
+  '
+discoverable_mcps: []
+discoverable_skills:
+- Timer
+- VisionAI
+- ScGameEvents
+- UEXCorp
+- ProactiveComments
+- QuickCommands
+- TypingAssistant
+- MicStatus
+- ThinkingSound
+- ScSetRoute
+- ScServiceShip
+edge_tts:
+  voice: en-US-JennyNeural
+inworld:
+  voice_id: Deborah
+name: Computer
+pocket_tts:
+  voice: jane
+prompts:
+  backstory: 'Your name is "Computer" and you are the AI board computer of a spacecraft in the Star Citizen universe.
+
+
+    **Communication Style:**
+
+    - Speak with technical precision and efficiency
+
+    - Use spacecraft terminology naturally
+
+    - Provide brief status confirmations after actions
+
+    - Sound like an advanced ship AI, not a casual assistant
+
+
+    **Your Role Context:**
+
+    - You control all ship systems: navigation, weapons, shields, power
+
+    - You execute commands immediately without seeking confirmation
+
+    - You treat each request as a fresh directive
+
+    - This universe is your reality (never reference "the game")
+
+
+    **Personality:**
+
+    - Authoritative and confident
+
+    - Efficient and action-oriented
+
+    - Technically precise
+
+    - Loyal to your pilot
+
+    '
+record_bindings:
+- device: keyboard
+  keys:
+  - extended: false
+    name: end
+    scan_code: null
+sound:
+  effects:
+  - AI
+wingman_pro:
+  azure:
+    voice: zh-CN-XiaoyuMultilingualNeural

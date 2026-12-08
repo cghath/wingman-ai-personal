@@ -1,0 +1,176 @@
+audio: {}
+stt:
+  provider: parakeet
+  vocabulary:
+  - Clippy
+  - ATC
+  - Computer
+  - starmap
+  - Orbituary
+  - Monarchs=Monox
+  - Monarch=Monox
+  - Mono X=Monox
+  - our obituary=Orbituary
+  - Obituary=Orbituary
+  - Check mate=Checkmate
+  presets:
+  - star_citizen
+  preset_overrides: {}
+  parakeet:
+    run_locally: true
+    execution_provider: cuda
+    host: ''
+    port: 9876
+    model: parakeet
+  parakeet_config:
+    temperature: 0.0
+voice_activation:
+  enabled: false
+  mute_toggle_bindings:
+  - device: keyboard
+    keys:
+    - extended: false
+      name: shift
+    - extended: false
+      name: x
+  sensitivity: 0.5
+  end_pause_ms: 500
+  max_utterance_s: 160.0
+  min_speech_ms: 200
+  pre_roll_ms: 300
+  listen_while_speaking: false
+  stop_words:
+  - stop
+  - stopp
+  - stop it
+  - stop please
+  - shut up
+  - be quiet
+  - silence
+  - enough
+  - halt
+  - sei still
+  - ruhe
+  - schluss
+  - bitte stopp
+  - okay stop
+  - basta
+  - silencio
+  - para
+  - cállate
+  - callate
+  - arrête
+  - arrete
+  - tais-toi
+  - assez
+  - stop s'il te plaît
+wingman_pro:
+  base_url: https://api.wingman-ai.com
+xvasynth:
+  enable: false
+  host: http://127.0.0.1
+  port: 8008
+  install_dir: C:\Program Files (x86)\Steam\steamapps\common\xVASynth
+  process_device: cpu
+pocket_tts:
+  enable: true
+  run_locally: true
+  quality: standard
+  host: localhost
+  port: 5002
+llama_cpp:
+  mode: server
+  support_cloud_model: ''
+  gpu_backend: cuda
+  support_model: Qwen3.5-4B-Q4_K_M.gguf
+  embed_model: nomic-embed-text-v1.5.f16.gguf
+  n_ctx: 4096
+  n_threads: 0
+  support_remote_host: http://127.0.0.1
+  support_remote_port: 1240
+  embed_remote_host: http://127.0.0.1
+  embed_remote_port: 49153
+decision_model:
+  provider: wingman_pro
+  openrouter:
+    model: ~typesafe/jev-latest
+  server:
+    endpoint: ''
+    model: ''
+  enabled: false
+  commands: true
+  wingman_choice: true
+  vocabulary: true
+  skills: true
+hud_server:
+  enabled: true
+  host: 127.0.0.1
+  port: 7862
+  framerate: 60
+  layout_margin: 20
+  layout_spacing: 15
+  screen: 1
+hud_profiles:
+- id: default
+  name: Default
+  is_default: true
+  configs: []
+  chat:
+    x1: 20
+    y1: 20
+    x2: 420
+    y2: 520
+    align: center
+  info:
+    x1: 20
+    y1: 540
+    x2: 420
+    y2: 1040
+    align: center
+  style:
+    font_size: 16
+    font_family: Segoe UI
+    accent_color: '#00aaff'
+    bg_color: '#1e212b'
+    bg_opacity: 100
+    text_color: '#f0f0f0'
+    border_radius: 12
+    content_padding: 16
+    opacity: 85
+    typewriter_effect: true
+  max_display_time: 5.0
+  audio_stop_delay: 1.0
+  display_tool_names: false
+  user_name: ''
+  chat_flow: false
+  restore_info_items: true
+star_citizen:
+  plays: true
+  game_path: ''
+sc_gamelog:
+  enabled: true
+sc_telemetry:
+  enabled: false
+debug_mode: false
+streamer_mode: false
+show_token_count: false
+filler_responses: true
+pronunciation:
+  rules: []
+  presets:
+  - wingman
+  - star_citizen
+cancel_tts_bindings:
+- device: keyboard
+  keys:
+  - extended: false
+    name: shift
+  - extended: false
+    name: y
+global_ptt_bindings:
+- device: keyboard
+  keys:
+  - extended: false
+    name: .
+hardware_scan_performed: true
+spoken_language: en

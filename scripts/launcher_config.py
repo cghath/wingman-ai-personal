@@ -68,18 +68,43 @@ def set_values(configs: str, game_path: str | None, port: int | None) -> None:
             local_llm["endpoint"] = endpoint
             features["conversation_provider"] = "local_llm"
             _save(path, defaults)
+        # A helper model that is served by the launcher's model (starter pack)
+        # moves with it.
+        path = os.path.join(configs, "settings.yaml")
+        settings = _load(path)
+        llama_cpp = settings.get("llama_cpp") or {}
+        if llama_cpp.get("mode") == "server" and llama_cpp.get("support_remote_port") != port:
+            if "127.0.0.1" in str(llama_cpp.get("support_remote_host")):
+                llama_cpp["support_remote_port"] = port
+                _save(path, settings)
+
+
+def get_runner(configs: str, backend: str) -> bool:
+    """Downloads llama-server with Core's own downloader, into userdata."""
+    sys.path.insert(0, ROOT)
+    from api.interface import LlamaCppSettings
+    from services.local_model_manager import LocalModelManager
+
+    settings = _load(os.path.join(configs, "settings.yaml")).get("llama_cpp") or {}
+    manager = LocalModelManager(LlamaCppSettings(**settings))
+    return bool(manager.download_llama_server_sync(backend))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set"])
+    parser.add_argument("action", choices=["get", "set", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
+    parser.add_argument("--backend", choices=["cuda", "vulkan", "cpu"], default="vulkan")
     args = parser.parse_args()
     configs = config_dir()
     if configs is None:
         sys.stdout.write(json.dumps({"missing": True}))
         return 0
+    if args.action == "get-runner":
+        ok = get_runner(configs, args.backend)
+        sys.stdout.write("Model runner ready.\n" if ok else "Model runner download failed.\n")
+        return 0 if ok else 1
     if args.action == "set":
         set_values(configs, args.game_path, args.port)
     sys.stdout.write(json.dumps(get_values(configs)))

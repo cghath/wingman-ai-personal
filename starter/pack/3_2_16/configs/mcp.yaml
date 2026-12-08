@@ -1,0 +1,259 @@
+servers:
+- name: wingman_date_time
+  display_name: Wingman Date Time
+  description: Get current date and time. Convert between timezones. What time is
+    it? What day is today?
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/time/mcp
+  discoverable_by_default: true
+- name: wingman_websearch
+  display_name: Wingman Web Search
+  description: Search the web with Brave or Tavily. Fetch and read web pages. Extract
+    content from URLs.
+  discovery_keywords:
+  - internet
+  - Google
+  - research
+  - find information
+  - lookup
+  - online search
+  - web pages
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/mcp
+  discoverable_by_default: false
+- name: wingman_perplexity
+  display_name: Perplexity Web Search
+  description: Perplexity AI web search with citations. Deep internet research and
+    fact-checking. Synthesized answers from multiple online sources.
+  discovery_keywords:
+  - research
+  - citations
+  - fact-check
+  - sources
+  - internet research
+  - deep search
+  - verification
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/perplexity/mcp
+  discoverable_by_default: false
+- name: wingman_starhead
+  display_name: StarHead - Star Citizen
+  description: Star Citizen game data. Ship info, trading routes, commodity prices.
+    StarHead API for live SC data.
+  discovery_keywords:
+  - Star Citizen
+  - SC
+  - trading
+  - ships
+  - commodities
+  - routes
+  - cargo
+  - profit
+  - market prices
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/starhead/mcp
+  discoverable_by_default: false
+- name: wingman_versetime
+  display_name: VerseTime - Star Citizen Time
+  description: Star Citizen local time and day/night for locations (e.g., Orison on
+    Crusader). Sunrise and sunset timing.
+  discovery_keywords:
+  - verse time
+  - star citizen time
+  - sunrise
+  - sunset
+  - day or night
+  - daylight
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/versetime/mcp
+  discoverable_by_default: false
+- name: elevenlabs
+  display_name: ElevenLabs
+  description: ElevenLabs generative media. Generate images and video from a prompt,
+    turn text into speech, transcribe audio, design new voices and browse the voice
+    library.
+  discovery_keywords:
+  - ElevenLabs
+  - 11labs
+  - generate an image
+  - create a picture
+  - generate a video
+  - text to speech
+  - read this out loud
+  - voice
+  - design a voice
+  - transcribe
+  - speech to text
+  type: http
+  url: https://api.us.elevenlabs.io/v1/mcp
+  auth: oauth
+  oauth_client_id: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/oauth/client
+  oauth_scopes:
+  - flows
+  - image_video_generation
+  - text_to_speech
+  - voice_generation
+  - speech_history_read
+  disabled_tools:
+  - agents_list
+  - agents_get
+  - agents_get_summaries
+  - agents_get_widget
+  - agents_get_link
+  - agents_get_knowledge_size
+  - agents_calculate_llm_usage
+  - agents_list_conversations
+  - agents_get_conversation
+  - agents_duplicate
+  - agents_delete
+  - agents_search_conversation_messages
+  - agents_resolve_conversation
+  - agents_get_topics
+  - agents_list_branches
+  - agents_get_branch
+  - agents_update_branch
+  - agents_get_version
+  - agents_merge_branch_preview
+  - agents_merge_branch
+  - agents_create_deployment
+  - agents_create_draft
+  - agents_delete_draft
+  - agents_create_procedure
+  - agents_list_procedures
+  - agents_get_procedure
+  - agents_delete_procedure
+  - agents_compile_procedures
+  - agents_get_procedure_draft
+  - agents_update_procedure_draft
+  - agents_delete_procedure_draft
+  - agents_list_knowledge_base
+  - agents_get_kb_document
+  - agents_create_kb_text
+  - agents_create_kb_url
+  - agents_create_kb_folder
+  - agents_update_kb_document
+  - agents_delete_kb_document
+  - agents_bulk_delete_knowledge_base
+  - agents_bulk_move_knowledge_base
+  - agents_search_knowledge_base
+  - agents_query_knowledge_base_rag
+  - agents_get_kb_dependents
+  - agents_create_tool
+  - agents_list_tools
+  - agents_get_tool
+  - agents_update_tool
+  - agents_delete_tool
+  - agents_get_tool_dependents
+  - agents_get_tool_executions
+  - agents_create_mcp_server
+  - agents_list_mcp_servers
+  - agents_get_mcp_server
+  - agents_update_mcp_server
+  - agents_delete_mcp_server
+  - agents_list_mcp_server_tools
+  - agents_create_test
+  - agents_list_tests
+  - agents_get_test
+  - agents_delete_test
+  - agents_run_tests
+  - agents_list_test_runs
+  - agents_get_test_run
+  - agents_list_phone_numbers
+  - agents_get_phone_number
+  - agents_update_phone_number
+  - agents_delete_phone_number
+  - agents_list_triage_tickets
+  - agents_create_manual_triage_ticket
+  - agents_get_triage_ticket_assignable_users
+  - agents_get_triage_ticket
+  - agents_create_triage_ticket
+  - agents_update_triage_ticket
+  - agents_add_triage_ticket_comment
+  - agents_add_triage_ticket_turn_comment
+  - agents_delete_triage_ticket
+  - agents_create
+  - agents_update
+  - agents_create_branch
+  - agents_create_code_tool
+  - agents_update_code_tool
+  - creative_generate_in_flow
+  - creative_create_flow
+  - creative_get_flow
+  - creative_get_flow_node_types
+  - creative_add_flow_node
+  - creative_add_flow_asset_node
+  - creative_upload_flow_reference
+  - creative_connect_flow_nodes
+  - creative_update_node
+  - creative_run_flow_nodes
+  - creative_show_flow_results
+  - creative_get_model_guide
+  - creative_get_model_schema
+  - creative_design_voice
+  - creative_save_designed_voice
+  - creative_get_voice_design_previews
+  - creative_get_view_state
+  - creative_save_view_state
+  - creative_get_available_assets
+  - creative_create_asset_upload
+  - creative_finalize_asset_upload
+  - creative_attach_reference_file
+  - get_more_tools
+  discoverable_by_default: false
+- name: wingman_no_mans_sky
+  display_name: No Man's Sky Assistant
+  description: No Man's Sky game data. Item lookup, refiner recipes, cooking recipes.
+    Expeditions, community missions, patch notes.
+  discovery_keywords:
+  - No Man's Sky
+  - NMS
+  - refiner
+  - crafting
+  - recipes
+  - cooking
+  - items
+  - materials
+  - expeditions
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/no-mans-sky-assistant/mcp
+  discoverable_by_default: false
+- name: wingman_elite_dangerous
+  display_name: Elite Dangerous - Systems, Stations, Trade
+  description: Elite Dangerous community data. Star systems and their stations, services
+    nearby like refuel, repair or a material trader, commodity prices and modules
+    at a station, the best cargo between two stations, and the materials and engineers
+    for ship engineering. Not for the pilot's own ship, cargo or missions.
+  discovery_keywords:
+  - Elite Dangerous
+  - ED
+  - station
+  - nearest
+  - refuel
+  - repair
+  - material trader
+  - commodity prices
+  - trade
+  - engineering
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/elite/mcp
+  discoverable_by_default: false
+- name: wingman_galactapedia
+  display_name: Galactapedia - Star Citizen Lore
+  description: Star Citizen lore from RSI's Galactapedia. People, factions, species,
+    star systems, planets, ships and events of the Star Citizen universe and their
+    history. Answers who is and what is questions about the lore. Not for ship stats,
+    prices or game mechanics, which StarHead covers. Unofficial fan project, not affiliated
+    with Cloud Imperium.
+  discovery_keywords:
+  - Star Citizen lore
+  - Galactapedia
+  - Star Citizen history
+  - UEE
+  - Vanduul
+  - Xi'an
+  - Banu
+  - Tevarin
+  type: http
+  url: https://wingman-ai-mcp-servers.wingman-ai.workers.dev/galactapedia/mcp
+  discoverable_by_default: false
+created_with_version: 3.2.16
