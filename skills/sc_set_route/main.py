@@ -7,7 +7,7 @@ the title of the window in front, to make sure the input goes to the game.
 
 The three click positions are not known in advance (they depend on the
 resolution, the UI scale and the game version). The user saves each one once
-with `save_starmap_position` while hovering the mouse over it; they are kept
+with a fixed phrase (see `save_starmap_position`) while hovering the mouse over it; they are kept
 in positions.json in this skill's generated-files folder.
 """
 
@@ -19,7 +19,7 @@ import time
 from typing import TYPE_CHECKING
 
 from api.interface import SettingsConfig, SkillConfig
-from skills.skill_base import Skill, tool
+from skills.skill_base import Skill, command_action, tool
 
 try:
     import keyboard.keyboard as keyboard
@@ -195,13 +195,15 @@ class ScSetRoute(Skill):
 
     @tool(
         name="set_route",
-        description="""Sets a quantum travel route in Star Citizen's starmap to a destination the user names now ("route me to Area18", "plot a course to Port Tressler"). Not for trade or price questions, and not when the user only mentions a place.""",
+        description="""Sets a quantum travel route in Star Citizen's starmap. Only for a direct order to set a route NOW: "route me to Area18", "plot a course to Port Tressler", "set course for Orison".
+
+Do NOT call it when the user only mentions, plans or guesses a place ("next stop is Lorville", "I think we go to Orison later", "Area18 is nice"), for something already done, or for trade and price questions. When unsure, answer in words and do not call it.""",
         summarize=False,
     )
     async def set_route(self, destination: str) -> str:
         """
         Args:
-            destination: Name of the place as it is spelled in the starmap, e.g. "Area18", "Port Tressler", "Seraphim Station".
+            destination: Only the name of the place, as spelled in the starmap, e.g. "Area18", "Port Tressler", "Grim HEX". No verbs or other words from the sentence: for "mark Grim HEX on the map" it is "Grim HEX".
         """
         if keyboard is None or mouse is None:
             return "Keyboard and mouse control are not available, so no route was set."
@@ -216,7 +218,7 @@ class ScSetRoute(Skill):
             return (
                 "The starmap positions are not set up yet. Missing: "
                 + ", ".join(missing)
-                + ". Open the starmap, hover the mouse over each one and say 'save starmap position'."
+                + ". Open the starmap, hover the mouse over each one and say 'save starmap search box', 'save starmap first result' or 'save starmap route button'."
             )
         if not self._game_in_front():
             return "Star Citizen is not the active window, so nothing was pressed."
@@ -228,16 +230,15 @@ class ScSetRoute(Skill):
             return f"Setting the route failed: {e}"
         return f"Route steps done for {destination}. Check the starmap result."
 
-    @tool(
-        name="save_starmap_position",
-        description="""One-time setup for set_route: remembers where the mouse pointer is right now as one of the three starmap click spots. Only when the user asks to save a starmap position.""",
-        summarize=False,
+    # Not a tool: the AI never sees this. It is bound to fixed phrases in the
+    # Wingman's commands ("save starmap search box" and so on), so it can only
+    # fire when the user says one of them.
+    @command_action(
+        label="Save starmap position",
+        description="Remembers where the mouse pointer is as one of the three starmap click spots: search_box, first_result or route_button.",
+        respond="speak",
     )
-    async def save_starmap_position(self, spot: str) -> str:
-        """
-        Args:
-            spot: Which spot the mouse is on: "search_box", "first_result" or "route_button".
-        """
+    def save_starmap_position(self, spot: str) -> str:
         if mouse is None:
             return "Mouse control is not available, so the position was not saved."
         spot = str(spot).strip().lower().replace(" ", "_")

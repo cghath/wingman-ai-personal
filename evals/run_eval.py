@@ -43,42 +43,14 @@ PAGE_PORT = 8765  # the progress page: http://127.0.0.1:8765
 PORT = 1235  # not 1234, so a model you have running for Wingman is left alone
 BASE = f"http://127.0.0.1:{PORT}"
 
-ROUTE_TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "set_route",
-            "description": 'Sets a quantum travel route in Star Citizen\'s starmap to a destination the user names now ("route me to Area18", "plot a course to Port Tressler"). Not for trade or price questions, and not when the user only mentions a place.',
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "destination": {
-                        "type": "string",
-                        "description": 'Name of the place as it is spelled in the starmap, e.g. "Area18", "Port Tressler", "Seraphim Station".',
-                    }
-                },
-                "required": ["destination"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "save_starmap_position",
-            "description": "One-time setup for set_route: remembers where the mouse pointer is right now as one of the three starmap click spots. Only when the user asks to save a starmap position.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "spot": {
-                        "type": "string",
-                        "description": 'Which spot the mouse is on: "search_box", "first_result" or "route_button".',
-                    }
-                },
-                "required": ["spot"],
-            },
-        },
-    },
-]
+def route_tools() -> list[dict]:
+    """The route skill's tool exactly as Core will offer it: read from the
+    skill's own @tool definition, so the test never drifts from the skill."""
+    sys.path.insert(0, str(HERE.parent))
+    from skills.sc_set_route.main import ScSetRoute
+
+    schema = ScSetRoute.set_route._tool_definition.tool_schema
+    return [schema]
 
 
 # --- live progress page -------------------------------------------------------
@@ -185,7 +157,7 @@ def build_prompt_and_tools() -> tuple[str, list[dict], list[str]]:
         ttsprompt="",
     )
     tool, names = command_tool(computer.get("commands") or [])
-    return system, [tool] + ROUTE_TOOLS, names
+    return system, [tool] + route_tools(), names
 
 
 def http_json(url: str, payload: dict | None = None, timeout: float = 120) -> dict:

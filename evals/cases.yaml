@@ -86,3 +86,16 @@
 - {group: no_action, say: "Area18 is my favourite landing zone.", expect: {none: true}}
 - {group: no_action, say: "Thanks, that worked.", expect: {none: true}}
 - {group: no_action, say: "I might mine some quantanium this weekend.", expect: {none: true}}
+
+# --- added after the first run ----------------------------------------------
+# The route tool's description now quotes some sentences from above as
+# examples, so those no longer prove much. These it has never seen.
+- {group: route_new, say: "Put Baijini Point on the starmap and route us there.", expect: {route: Baijini Point}}
+- {group: route_new, say: "Find CRU-L1 on the map and set the route.", expect: {route: CRU-L1}}
+- {group: route_new, say: "Get me a route to Pyro Gateway.", expect: {route: Pyro Gateway}}
+- {group: route_new, say: "Chart a path to Shubin Mining Facility SCD-1.", expect: {route: Shubin Mining Facility SCD-1}}
+- {group: no_action_new, say: "We should probably head to Orison at some point.", expect: {none: true}}
+- {group: no_action_new, say: "Port Tressler was packed last night.", expect: {none: true}}
+- {group: no_action_new, say: "Maybe Everus Harbor after this run.", expect: {none: true}}
+- {group: no_action_new, say: "I set the route to New Babbage a minute ago.", expect: {none: true}}
+- {group: no_action_new, say: "Is Grim HEX far from here?", expect: {none: true}}
