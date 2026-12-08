@@ -27,7 +27,7 @@ custom_properties:
   - id: mission_open_key
     name: Key that opens the screen for the mission route macro
     hint: Pressed before the mission clicks, f1 for mobiGlas or f2 for the starmap. Leave empty if no key is needed.
-    value: f1
+    value: f2
     required: false
     property_type: string
   - id: open_pause
