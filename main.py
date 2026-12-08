@@ -784,6 +784,12 @@ async def async_main(host: str, port: int, sidecar: bool):
 
         # Set LOADING_CONFIG state
         await core.set_core_state(CoreState.LOADING_CONFIG, message="Loading configuration...")
+        if not sidecar:
+            # Personal build: no client app will ever report a sign-in, and
+            # without one Core never loads the Wingmen. Started on its own,
+            # Core counts as signed in (plan "Free", no account, no ShipBit
+            # login involved).
+            core.is_client_logged_in = True
         await core.config_service.load_config()
 
         saved_secrets: list[str] = []
