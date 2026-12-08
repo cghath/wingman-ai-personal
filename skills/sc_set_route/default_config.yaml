@@ -1,0 +1,67 @@
+module: skills.sc_set_route.main
+name: ScSetRoute
+api_version: 3
+display_name: Star Citizen - Set Route
+author: personal build
+auto_activate: true
+discoverable_by_default: false
+tags:
+  - Star Citizen
+  - Navigation
+description:
+  en: Sets a quantum route in Star Citizen. Opens the starmap, searches for the destination, picks the first result and sets the route, using key presses and mouse clicks only.
+discovery_keywords:
+  - set route
+  - route me to
+  - plot a course
+  - navigate to
+  - starmap
+  - destination
+hint:
+  en: "One-time setup: open the starmap, then for each of the three spots hover the mouse over it and say 'save starmap position': the search box, the first search result, and the Set Route button. Positions are stored for your screen and can be saved again at any time."
+custom_properties:
+  - id: starmap_key
+    name: Starmap key
+    hint: The key that opens the starmap in your Star Citizen key bindings (default F2).
+    value: f2
+    required: true
+    property_type: string
+  - id: open_pause
+    name: Pause after opening the map (seconds)
+    hint: How long to wait for the starmap to appear before clicking.
+    value: 2.5
+    required: true
+    property_type: number
+  - id: click_pause
+    name: Pause after each click (seconds)
+    value: 0.6
+    required: true
+    property_type: number
+  - id: results_pause
+    name: Pause for search results (seconds)
+    hint: How long to wait after typing before clicking the first result.
+    value: 1.5
+    required: true
+    property_type: number
+  - id: route_pause
+    name: Pause before Set Route (seconds)
+    hint: How long to wait after picking the result, while the map moves to it.
+    value: 2.0
+    required: true
+    property_type: number
+  - id: typing_delay
+    name: Delay between typed letters (seconds)
+    value: 0.03
+    required: true
+    property_type: number
+  - id: close_map_after
+    name: Close the map afterwards
+    value: true
+    required: false
+    property_type: boolean
+  - id: require_game_focus
+    name: Only act while Star Citizen is the active window
+    hint: Safety check. Off, the keys and clicks go to whatever window is in front.
+    value: true
+    required: false
+    property_type: boolean
