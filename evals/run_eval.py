@@ -50,8 +50,9 @@ def route_tools() -> list[dict]:
     from skills.sc_set_route.main import ScSetRoute
 
     return [
-        ScSetRoute.set_route._tool_definition.tool_schema,
-        ScSetRoute.confirm_route._tool_definition.tool_schema,
+        getattr(ScSetRoute, name)._tool_definition.tool_schema
+        for name in dir(ScSetRoute)
+        if hasattr(getattr(ScSetRoute, name), "_tool_definition")
     ]
 
 

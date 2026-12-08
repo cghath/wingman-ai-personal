@@ -277,26 +277,17 @@ Do NOT call it when the user only mentions, plans or guesses a place ("next stop
             return "Star Citizen is not the active window, so nothing was pressed."
         return await self._go(destination, positions)
 
-    @tool(
-        name="confirm_route",
-        description="""Only after set_route asked "Route to ...?" and the user then answered yes ("yes", "do it", "go ahead") in their next message. Never in the same turn as set_route, and never when the user said no or something else.""",
-        summarize=False,
-    )
-    async def confirm_route(self) -> tuple[str, str]:
-        text = (
-            await self._confirm(from_model=True)
-            or "No route is waiting. Ask for a route first."
-        )
-        return text, text
-
-    # Bound to the fixed phrase "confirm route": works without the AI.
+    # Confirming is bound to fixed phrases only ("confirm route", "yes", ...).
+    # It used to be a tool as well, and the model then called it instead of
+    # set_route for a plain "route to Checkmate".
     @command_action(
         label="Confirm route",
         description="Sets the route that set_route asked about.",
         respond="speak",
     )
     async def confirm_route_phrase(self) -> str:
-        return await self._confirm(from_model=False) or "No route is waiting."
+        # None when nothing waits: a stray "yes" then does nothing at all.
+        return await self._confirm(from_model=False)
 
     @command_action(
         label="Cancel route",
