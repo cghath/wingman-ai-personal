@@ -27,7 +27,11 @@ from typing import Optional
 
 import aiohttp
 
-from services.sc_gamelog.rules import FETCH_TIMEOUT_SECONDS, _write_atomic
+from services.sc_gamelog.rules import (
+    FETCH_TIMEOUT_SECONDS,
+    REMOTE_UPDATES,
+    _write_atomic,
+)
 
 NAMES_URL = (
     "https://raw.githubusercontent.com/Diftic/wingman-ai/main/"
@@ -162,6 +166,8 @@ class ItemNamesSource:
         except (OSError, TableError):
             bundled = _EMPTY
         try:
+            if not REMOTE_UPDATES:
+                raise OSError("remote updates are off")
             cached = _Table.load(self._cache.read_bytes())
         except (OSError, TableError):
             cached = None
@@ -194,6 +200,8 @@ class ItemNamesSource:
         """Ask GitHub for a newer table. True when it replaced the running one.
         Never raises: without it, the names are just as current as before."""
         global _current
+        if not REMOTE_UPDATES:
+            return False
         self.last_check = time.time()
         try:
             status, raw, etag = await self._fetch()

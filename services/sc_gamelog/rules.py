@@ -39,6 +39,10 @@ RULES_URL = (
     "https://raw.githubusercontent.com/Diftic/wingman-ai/main/"
     "skills/sc_log_reader/updates/instructions.json"
 )
+# Personal build: False means no download from RULES_URL / NAMES_URL at all
+# and no use of an earlier download; only the files shipped in data/ count.
+# To update the rules, merge upstream (or replace data/instructions.json).
+REMOTE_UPDATES = False
 CHECK_INTERVAL_SECONDS = 30 * 60
 FETCH_TIMEOUT_SECONDS = 10
 
@@ -98,6 +102,8 @@ class RulesSource:
 
     def _load_best(self) -> tuple[Instructions, str]:
         bundled = Instructions.load(bundled_bytes())
+        if not REMOTE_UPDATES:
+            return bundled, "bundled"
         try:
             cached = Instructions.load(self._cache.read_bytes())
         except (OSError, InstructionError):
@@ -156,6 +162,8 @@ class RulesSource:
     async def check(self) -> Optional[Instructions]:
         """Ask GitHub for newer rules. Returns them when they should replace
         the running ones, else None. Never raises."""
+        if not REMOTE_UPDATES:
+            return None
         self.status.last_check = time.time()
         try:
             status, raw, etag = await self._fetch()
