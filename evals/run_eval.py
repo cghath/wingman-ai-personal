@@ -178,7 +178,7 @@ def start_server(model_path: Path, context: int, log_path: Path) -> subprocess.P
         [
             str(SERVER), "-m", str(model_path), "--host", "127.0.0.1",
             "--port", str(PORT), "-ngl", "99", "-c", str(context), "--jinja",
-            "--chat-template-kwargs", '{"enable_thinking":false}',
+            "--reasoning", "off",
         ],
         env=env, stdout=log, stderr=subprocess.STDOUT,
     )
