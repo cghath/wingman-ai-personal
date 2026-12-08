@@ -23,7 +23,7 @@ custom_properties:
   - id: confirm_before_route
     name: Ask before setting a route
     hint: "The co-pilot asks 'Route to X?' and only acts when you say yes (or the fixed phrase 'confirm route'). Off, it sets the route at once."
-    value: true
+    value: false
     required: false
     property_type: boolean
   - id: starmap_key
