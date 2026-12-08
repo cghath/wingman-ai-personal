@@ -12,7 +12,7 @@ rem Port 1234 is the usual one for local models and was already taken on this PC
 set "PORT=1240"
 
 rem How much conversation the model can hold at once (tokens).
-set "CONTEXT=16384"
+set "CONTEXT=32768"
 
 rem The RTX 3060, by its hardware ID, so the order of the cards cannot matter.
 rem (Shown by: nvidia-smi --query-gpu=name,uuid --format=csv)
@@ -23,5 +23,5 @@ set "SERVER=%~dp0userdata\models\local-ai\llama-server-b9488-cuda\llama-server.e
 if not exist "%MODEL%" echo Model file not found: %MODEL% & pause & exit /b 1
 if not exist "%SERVER%" echo llama-server not found: %SERVER% & pause & exit /b 1
 
-"%SERVER%" -m "%MODEL%" --host 127.0.0.1 --port %PORT% -ngl 99 -c %CONTEXT% --jinja --reasoning off
+"%SERVER%" -m "%MODEL%" --host 127.0.0.1 --port %PORT% -ngl 99 -c %CONTEXT% --parallel 1 --jinja --reasoning off
 pause

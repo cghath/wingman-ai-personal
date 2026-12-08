@@ -18,7 +18,7 @@ discovery_keywords:
   - starmap
   - destination
 hint:
-  en: "One-time setup: open the starmap, hover the mouse over each of the three spots and say its phrase: 'save starmap search box', 'save starmap first result', 'save starmap route button'. Positions are stored for your screen and can be saved again at any time."
+  en: "One-time setup: open the starmap, hover the mouse over each of the three spots and say its phrase: 'save search box', 'save first result', 'save route button'. Positions are stored for your screen and can be saved again at any time."
 custom_properties:
   - id: confirm_before_route
     name: Ask before setting a route

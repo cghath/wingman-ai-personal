@@ -42,6 +42,11 @@ SPOTS = {
     "first_result": "the first search result",
     "route_button": "the Set Route button",
 }
+SAVE_PHRASES = {
+    "search_box": "save search box",
+    "first_result": "save first result",
+    "route_button": "save route button",
+}
 POSITIONS_FILE = "positions.json"
 GAME_WINDOW_TITLE = "star citizen"
 MAX_DESTINATION_CHARS = 60
@@ -207,11 +212,18 @@ class ScSetRoute(Skill):
 Do NOT call it when the user only mentions, plans or guesses a place ("next stop is Lorville", "I think we go to Orison later", "Area18 is nice"), for something already done, or for trade and price questions. When unsure, answer in words and do not call it.""",
         summarize=False,
     )
-    async def set_route(self, destination: str) -> str:
+    async def set_route(self, destination: str) -> tuple[str, str]:
         """
         Args:
             destination: Only the name of the place, as spelled in the starmap, e.g. "Area18", "Port Tressler", "Grim HEX". No verbs or other words from the sentence: for "mark Grim HEX on the map" it is "Grim HEX".
         """
+        # Returned twice: once for the AI's history and once to be spoken word
+        # for word. Left to reword it, the model has claimed routes and saved
+        # positions that never happened.
+        text = await self._ask_or_go(destination)
+        return text, text
+
+    async def _ask_or_go(self, destination: str) -> str:
         if keyboard is None or mouse is None:
             return "Keyboard and mouse control are not available, so no route was set."
 
@@ -225,14 +237,18 @@ Do NOT call it when the user only mentions, plans or guesses a place ("next stop
             return (
                 "The starmap positions are not set up yet. Missing: "
                 + ", ".join(missing)
-                + ". Open the starmap, hover the mouse over each one and say 'save starmap search box', 'save starmap first result' or 'save starmap route button'."
+                + ". Open the starmap, hover the mouse over it and say: "
+                + ", ".join(
+                    f"'{SAVE_PHRASES[spot]}'" for spot in SPOTS if spot not in positions
+                )
+                + "."
             )
         if not self._game_in_front():
             return "Star Citizen is not the active window, so nothing was pressed."
 
         if self._flag("confirm_before_route", True):
             self._pending = (destination, time.monotonic())
-            return f"Route to {destination}? Say yes to confirm."
+            return f"Route to {destination}? Say confirm route."
         return await self._go(destination, positions)
 
     async def _go(self, destination: str, positions: dict) -> str:
@@ -266,8 +282,12 @@ Do NOT call it when the user only mentions, plans or guesses a place ("next stop
         description="""Only after set_route asked "Route to ...?" and the user then answered yes ("yes", "do it", "go ahead") in their next message. Never in the same turn as set_route, and never when the user said no or something else.""",
         summarize=False,
     )
-    async def confirm_route(self) -> str:
-        return await self._confirm(from_model=True) or "No route is waiting for confirmation."
+    async def confirm_route(self) -> tuple[str, str]:
+        text = (
+            await self._confirm(from_model=True)
+            or "No route is waiting. Ask for a route first."
+        )
+        return text, text
 
     # Bound to the fixed phrase "confirm route": works without the AI.
     @command_action(
