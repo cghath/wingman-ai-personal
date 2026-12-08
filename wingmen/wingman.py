@@ -704,6 +704,29 @@ class Wingman:
             return instant_response, instant_response, None, True
         benchmark.finish_snapshot()
 
+        # Personal build: a skill may take a sentence before the model sees
+        # it (`on_transcript_shortcut` returns what to say, or None to pass).
+        # For requests with a free part, like "route to <place>", that fixed
+        # phrases cannot hold and a small model answers from memory ("already
+        # set") instead of acting.
+        if not instant_command_executed:
+            for skill in self.skills:
+                shortcut_handler = getattr(skill, "on_transcript_shortcut", None)
+                if shortcut_handler is None or not skill.is_prepared:
+                    continue
+                try:
+                    shortcut = await shortcut_handler(transcript)
+                except Exception as e:
+                    printr.print(
+                        f"{skill.name}: transcript shortcut failed: {e}",
+                        color=LogType.ERROR,
+                        server_only=True,
+                    )
+                    shortcut = None
+                if shortcut:
+                    await self.conversation.add_assistant_message(shortcut)
+                    return shortcut, shortcut, None, True
+
         # The same shape as instant activation above, one step less exact: the
         # phrase list matches words, this matches meaning. A command with a
         # written response ends the turn here without a main-model call at all;

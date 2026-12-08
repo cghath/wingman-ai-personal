@@ -15,6 +15,7 @@ in positions.json in this skill's generated-files folder.
 import asyncio
 import json
 import os
+import re
 import sys
 import time
 from typing import TYPE_CHECKING
@@ -50,6 +51,21 @@ SAVE_PHRASES = {
 POSITIONS_FILE = "positions.json"
 GAME_WINDOW_TITLE = "star citizen"
 MAX_DESTINATION_CHARS = 60
+
+# "Route to X", "set a course for X", "plot a route to X", "navigate to X",
+# with or without the Wingman's name and "please" in front. Group 1 is X.
+ROUTE_REQUEST = re.compile(
+    r"^(?:(?:hey\s+)?computer[,.!\s]+)?(?:please\s+)?"
+    r"(?:(?:set|plot|chart|make|give\s+me|get\s+me|i\s+need)\s+(?:a\s+|the\s+|me\s+a\s+)?(?:route|course|path)"
+    r"|route(?:\s+(?:me|us))?|navigate|set\s+course)"
+    r"\s+(?:to|for)\s+(?:the\s+)?(.+?)\s*(?:please)?[.!?]*$",
+    re.IGNORECASE,
+)
+# Not names: these need the AI (or a real name) to make sense of.
+VAGUE_DESTINATIONS = re.compile(
+    r"^(?:there|here|it|that|this|home|base|somewhere|anywhere)$|^(?:next|nearest|closest|my|our|a|an|any|some|where)\b",
+    re.IGNORECASE,
+)
 # A route waits this long for the user's yes, and a yes that comes sooner than
 # the minimum cannot be the user's: it is the model answering its own question.
 CONFIRM_MAX_SECONDS = 30.0
@@ -204,6 +220,18 @@ class ScSetRoute(Skill):
             self._tap(starmap_key)
 
     # --- tools ----------------------------------------------------------------
+
+    async def on_transcript_shortcut(self, transcript: str) -> str | None:
+        """Called by Core before the model sees a sentence. A plain route
+        order is carried out here, every time it is said; the model, asked the
+        same thing twice, answers "already set" and presses nothing."""
+        match = ROUTE_REQUEST.match(" ".join(str(transcript).split()))
+        if not match:
+            return None
+        destination = match.group(1).strip(" .,!?\"'")
+        if not destination or VAGUE_DESTINATIONS.search(destination):
+            return None
+        return await self._ask_or_go(destination)
 
     @tool(
         name="set_route",
