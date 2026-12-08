@@ -20,6 +20,12 @@ discovery_keywords:
 hint:
   en: "One-time setup: open the starmap, hover the mouse over each of the three spots and say its phrase: 'save starmap search box', 'save starmap first result', 'save starmap route button'. Positions are stored for your screen and can be saved again at any time."
 custom_properties:
+  - id: confirm_before_route
+    name: Ask before setting a route
+    hint: "The co-pilot asks 'Route to X?' and only acts when you say yes (or the fixed phrase 'confirm route'). Off, it sets the route at once."
+    value: true
+    required: false
+    property_type: boolean
   - id: starmap_key
     name: Starmap key
     hint: The key that opens the starmap in your Star Citizen key bindings (default F2).

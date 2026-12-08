@@ -44,13 +44,15 @@ PORT = 1235  # not 1234, so a model you have running for Wingman is left alone
 BASE = f"http://127.0.0.1:{PORT}"
 
 def route_tools() -> list[dict]:
-    """The route skill's tool exactly as Core will offer it: read from the
+    """The route skill's tools exactly as Core will offer it: read from the
     skill's own @tool definition, so the test never drifts from the skill."""
     sys.path.insert(0, str(HERE.parent))
     from skills.sc_set_route.main import ScSetRoute
 
-    schema = ScSetRoute.set_route._tool_definition.tool_schema
-    return [schema]
+    return [
+        ScSetRoute.set_route._tool_definition.tool_schema,
+        ScSetRoute.confirm_route._tool_definition.tool_schema,
+    ]
 
 
 # --- live progress page -------------------------------------------------------

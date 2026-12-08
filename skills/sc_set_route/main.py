@@ -1,7 +1,8 @@
 """Set a quantum route in Star Citizen's starmap by voice.
 
 Presses keys and clicks only: open the starmap, click the search box, paste
-(or type) the destination, click the first result, click Set Route. It never reads or
+(or type) the destination, click the first result, click Set Route. By default it asks
+"Route to X?" first and only acts on the user's yes. It never reads or
 changes the game's memory or files; the only thing it reads from Windows is
 the title of the window in front, to make sure the input goes to the game.
 
@@ -44,6 +45,10 @@ SPOTS = {
 POSITIONS_FILE = "positions.json"
 GAME_WINDOW_TITLE = "star citizen"
 MAX_DESTINATION_CHARS = 60
+# A route waits this long for the user's yes, and a yes that comes sooner than
+# the minimum cannot be the user's: it is the model answering its own question.
+CONFIRM_MAX_SECONDS = 30.0
+CONFIRM_MIN_SECONDS = 2.0
 
 
 def _foreground_window_title() -> str:
@@ -70,6 +75,8 @@ class ScSetRoute(Skill):
         wingman: "WingmanContext",
     ) -> None:
         super().__init__(config=config, settings=settings, wingman=wingman)
+        # (destination, time asked) while a route waits for the user's yes.
+        self._pending: tuple[str, float] | None = None
 
     async def validate(self):
         errors = await super().validate()
@@ -223,12 +230,62 @@ Do NOT call it when the user only mentions, plans or guesses a place ("next stop
         if not self._game_in_front():
             return "Star Citizen is not the active window, so nothing was pressed."
 
+        if self._flag("confirm_before_route", True):
+            self._pending = (destination, time.monotonic())
+            return f"Route to {destination}? Say yes to confirm."
+        return await self._go(destination, positions)
+
+    async def _go(self, destination: str, positions: dict) -> str:
         try:
             await asyncio.to_thread(self._run_sequence, destination, positions)
         except Exception as e:
             self.log.error(f"ScSetRoute: sequence failed: {e}", server_only=True)
             return f"Setting the route failed: {e}"
         return f"Route steps done for {destination}. Check the starmap result."
+
+    async def _confirm(self, from_model: bool) -> str | None:
+        pending, self._pending = self._pending, None
+        if pending is None:
+            return None
+        destination, asked = pending
+        age = time.monotonic() - asked
+        if age > CONFIRM_MAX_SECONDS:
+            return "That route request has expired. Ask for the route again."
+        if from_model and age < CONFIRM_MIN_SECONDS:
+            self._pending = pending  # still waiting for the user's own yes
+            return f"Not confirmed yet. Ask the user: route to {destination}?"
+        positions = self._load_positions()
+        if any(spot not in positions for spot in SPOTS):
+            return "The starmap positions are not set up yet."
+        if not self._game_in_front():
+            return "Star Citizen is not the active window, so nothing was pressed."
+        return await self._go(destination, positions)
+
+    @tool(
+        name="confirm_route",
+        description="""Only after set_route asked "Route to ...?" and the user then answered yes ("yes", "do it", "go ahead") in their next message. Never in the same turn as set_route, and never when the user said no or something else.""",
+        summarize=False,
+    )
+    async def confirm_route(self) -> str:
+        return await self._confirm(from_model=True) or "No route is waiting for confirmation."
+
+    # Bound to the fixed phrase "confirm route": works without the AI.
+    @command_action(
+        label="Confirm route",
+        description="Sets the route that set_route asked about.",
+        respond="speak",
+    )
+    async def confirm_route_phrase(self) -> str:
+        return await self._confirm(from_model=False) or "No route is waiting."
+
+    @command_action(
+        label="Cancel route",
+        description="Drops the route that is waiting for confirmation.",
+        respond="speak",
+    )
+    def cancel_route(self) -> str:
+        waiting, self._pending = self._pending, None
+        return "Route cancelled." if waiting else "No route is waiting."
 
     # Not a tool: the AI never sees this. It is bound to fixed phrases in the
     # Wingman's commands ("save starmap search box" and so on), so it can only
