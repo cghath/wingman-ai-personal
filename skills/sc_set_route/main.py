@@ -63,7 +63,9 @@ ROUTE_REQUEST = re.compile(
 )
 # Not names: these need the AI (or a real name) to make sense of.
 VAGUE_DESTINATIONS = re.compile(
-    r"^(?:there|here|it|that|this|home|base|somewhere|anywhere)$|^(?:next|nearest|closest|my|our|a|an|any|some|where)\b",
+    r"^(?:there|here|it|that|this|home|base|somewhere|anywhere)$|^(?:next|nearest|closest|my|our|a|an|any|some|where)\b"
+    # The tracked mission has no name to search for (ScServiceShip's macro).
+    r"|^(?:(?:current|active|tracked)\s+)?(?:mission|contract|objective)s?(?:\s+marker)?$",
     re.IGNORECASE,
 )
 # A route waits this long for the user's yes, and a yes that comes sooner than

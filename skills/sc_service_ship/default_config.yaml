@@ -1,7 +1,7 @@
 module: skills.sc_service_ship.main
 name: ScServiceShip
 api_version: 3
-display_name: Star Citizen - Refuel, Repair, Restock
+display_name: Star Citizen - Refuel, Repair, Restock, Mission Route
 author: personal build
 auto_activate: true
 discoverable_by_default: false
@@ -16,11 +16,17 @@ discovery_keywords:
   - repair
   - vehicle maintenance
 hint:
-  en: "One-time setup, landed at a pad. For each job (refuel, repair, restock): do it by hand once and, before every click, hover over the spot and say 'save refuel step one', then 'two', and so on (up to six); likewise 'save repair step one' and 'save restock step one'. Then 'refuel', 'repair' or 'restock' replays that job; 'full service' runs all three in turn. 'Clear refuel steps' (or repair, restock) starts one over."
+  en: "One-time setup, landed at a pad. For each job (refuel, repair, restock): do it by hand once and, before every click, hover over the spot and say 'save refuel step one', then 'two', and so on (up to six); likewise 'save repair step one' and 'save restock step one'. Then 'refuel', 'repair' or 'restock' replays that job; 'full service' runs all three in turn. 'Clear refuel steps' (or repair, restock) starts one over. The mission route macro is recorded the same way ('save mission step one', ...) and run with 'route to mission'."
 custom_properties:
   - id: open_key
     name: Key that opens mobiGlas
     hint: Pressed before the clicks. Leave empty if your first recorded click needs no key.
+    value: f1
+    required: false
+    property_type: string
+  - id: mission_open_key
+    name: Key that opens the screen for the mission route macro
+    hint: Pressed before the mission clicks, f1 for mobiGlas or f2 for the starmap. Leave empty if no key is needed.
     value: f1
     required: false
     property_type: string
