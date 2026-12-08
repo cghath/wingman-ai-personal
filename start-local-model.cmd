@@ -5,7 +5,7 @@ rem Close this window (or Ctrl+C) to stop the model and free the card.
 
 rem The model file. Any .gguf chat model with tool support works; keep it
 rem under about 9 GB so it fits the 3060's 12 GB together with its context.
-set "MODEL=%USERPROFILE%\.lmstudio\models\lmstudio-community\Qwen3.5-9B-GGUF\Qwen3.5-9B-Q4_K_M.gguf"
+set "MODEL=%USERPROFILE%\.lmstudio\models\lmstudio-community\Qwen3.5-4B-GGUF\Qwen3.5-4B-Q8_0.gguf"
 
 rem How much conversation the model can hold at once (tokens).
 set "CONTEXT=16384"
