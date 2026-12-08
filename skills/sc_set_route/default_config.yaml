@@ -49,8 +49,20 @@ custom_properties:
     value: 2.0
     required: true
     property_type: number
+  - id: entry_method
+    name: How the destination is entered
+    hint: "paste: copy it to the clipboard and press Ctrl+V (your previous clipboard text is put back). type: type it letter by letter."
+    value: paste
+    required: true
+    property_type: single_select
+    options:
+      - label: Paste (Ctrl+V)
+        value: paste
+      - label: Type letter by letter
+        value: type
   - id: typing_delay
     name: Delay between typed letters (seconds)
+    hint: Only used when the destination is typed.
     value: 0.03
     required: true
     property_type: number

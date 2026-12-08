@@ -1,7 +1,7 @@
 """Set a quantum route in Star Citizen's starmap by voice.
 
-Presses keys and clicks only: open the starmap, click the search box, type
-the destination, click the first result, click Set Route. It never reads or
+Presses keys and clicks only: open the starmap, click the search box, paste
+(or type) the destination, click the first result, click Set Route. It never reads or
 changes the game's memory or files; the only thing it reads from Windows is
 the title of the window in front, to make sure the input goes to the game.
 
@@ -27,6 +27,11 @@ try:
 except Exception:  # no input access on this system
     keyboard = None
     mouse = None
+
+try:
+    from clipboard import Clipboard  # clip-util, Windows only
+except Exception:
+    Clipboard = None
 
 if TYPE_CHECKING:
     from wingmen.wingman_context import WingmanContext
@@ -132,6 +137,39 @@ class ScSetRoute(Skill):
         time.sleep(0.06)
         mouse.release()
 
+    def _enter_text(self, text: str) -> None:
+        """Paste the text from the clipboard (default) or type it letter by
+        letter. Pasting puts the text on the clipboard, presses Ctrl+V and
+        then puts back the text that was there before."""
+        method = str(self.retrieve_custom_property_value("entry_method", []) or "paste")
+        if method.strip().lower() == "paste" and Clipboard is not None:
+            previous = None
+            try:
+                with Clipboard() as clipboard:
+                    try:
+                        previous = clipboard["text"]
+                    except Exception:
+                        previous = None  # empty, or not text (an image)
+                    clipboard.set_clipboard(text)
+                time.sleep(0.1)
+                keyboard.press("ctrl")
+                time.sleep(0.05)
+                self._tap("v")
+                time.sleep(0.05)
+                keyboard.release("ctrl")
+                time.sleep(0.3)
+                if isinstance(previous, str) and previous:
+                    with Clipboard() as clipboard:
+                        clipboard.set_clipboard(previous)
+                return
+            except Exception as e:
+                keyboard.release("ctrl")
+                self.log.warning(
+                    f"ScSetRoute: paste failed ({e}), typing instead.", server_only=True
+                )
+        delay = self._number("typing_delay", 0.03)
+        keyboard.write(text, delay=delay, hold=delay)
+
     def _run_sequence(self, destination: str, positions: dict) -> None:
         starmap_key = str(self.retrieve_custom_property_value("starmap_key", []) or "f2")
         click_pause = self._number("click_pause", 0.6)
@@ -141,8 +179,7 @@ class ScSetRoute(Skill):
 
         self._click_at(positions["search_box"])
         time.sleep(click_pause)
-        delay = self._number("typing_delay", 0.03)
-        keyboard.write(destination, delay=delay, hold=delay)
+        self._enter_text(destination)
         time.sleep(self._number("results_pause", 1.5))
 
         self._click_at(positions["first_result"])
