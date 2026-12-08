@@ -1,0 +1,673 @@
+"""Wingman Launcher: one window instead of two command prompts.
+
+Starts and stops the local AI model (llama-server) and Wingman AI Core, shows
+whether each is running, and has a settings page for the model file, the
+graphics card, the port and the game folder. On a PC where Wingman is not
+installed yet it offers to install it (Python environment and packages).
+
+Only the standard library is used, so the launcher can be built into a single
+exe that needs no Python (see scripts/build_launcher.py). Everything it runs
+stays on this machine: 127.0.0.1 only.
+"""
+
+import ctypes
+import glob
+import json
+import os
+import queue
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+
+if getattr(sys, "frozen", False):
+    ROOT = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    ROOT = os.path.dirname(os.path.abspath(__file__))
+
+USERDATA = os.path.join(ROOT, "userdata")
+SETTINGS_FILE = os.path.join(USERDATA, "launcher.json")
+LOG_DIR = os.path.join(USERDATA, "launcher-logs")
+VENV_PYTHON = os.path.join(ROOT, "venv", "Scripts", "python.exe")
+CORE_URL = "http://127.0.0.1:49111"
+PYTHON_VERSION = (3, 11)
+PYTHON_DOWNLOAD = "https://www.python.org/downloads/release/python-3119/"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+DEFAULT_SETTINGS = {
+    # Start llama-server together with Wingman. Off for an API-key provider.
+    "use_local_model": True,
+    "model_path": "",
+    "port": 1240,
+    "context": 32768,
+    # Hardware ID of the graphics card for the model and for Wingman's speech
+    # recognition. Empty: let them choose.
+    "gpu": "",
+}
+
+
+# --- settings and commands (no window needed; covered by tests) ---------------
+
+
+def load_settings(path: str = SETTINGS_FILE) -> dict:
+    settings = dict(DEFAULT_SETTINGS)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            stored = json.load(f)
+    except (OSError, ValueError):
+        stored = {}
+    if isinstance(stored, dict):
+        for key, default in DEFAULT_SETTINGS.items():
+            if isinstance(stored.get(key), type(default)):
+                settings[key] = stored[key]
+    if not 1024 <= settings["port"] <= 65535:
+        settings["port"] = DEFAULT_SETTINGS["port"]
+    if not 2048 <= settings["context"] <= 1_000_000:
+        settings["context"] = DEFAULT_SETTINGS["context"]
+    return settings
+
+
+def save_settings(settings: dict, path: str = SETTINGS_FILE) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(settings, f, indent=2)
+
+
+def find_model_server(userdata: str = USERDATA) -> str | None:
+    """llama-server as Wingman downloaded it: the NVIDIA build if there is
+    one, then Vulkan (any card), then the processor-only build."""
+    base = os.path.join(userdata, "models", "local-ai")
+    for backend in ("cuda", "vulkan", "cpu"):
+        found = sorted(
+            glob.glob(os.path.join(base, f"llama-server-*-{backend}", "llama-server.exe"))
+        )
+        if found:
+            return found[-1]
+    return None
+
+
+def model_command(server: str, settings: dict) -> list[str]:
+    return [
+        server,
+        "-m", settings["model_path"],
+        "--host", "127.0.0.1",
+        "--port", str(settings["port"]),
+        "-ngl", "99",
+        "-c", str(settings["context"]),
+        "--parallel", "1",
+        "--jinja",
+        "--reasoning", "off",
+    ]  # fmt: skip
+
+
+def process_environment(settings: dict) -> dict:
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUNBUFFERED"] = "1"
+    if settings.get("gpu"):
+        env["CUDA_VISIBLE_DEVICES"] = settings["gpu"]
+    return env
+
+
+def list_graphics_cards() -> list[tuple[str, str]]:
+    """(hardware ID, label) of each NVIDIA card. Empty without nvidia-smi."""
+    try:
+        output = subprocess.run(
+            ["nvidia-smi", "--query-gpu=uuid,name,memory.total", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW,
+        ).stdout  # fmt: skip
+    except (OSError, subprocess.SubprocessError):
+        return []
+    cards = []
+    for line in output.splitlines():
+        parts = [part.strip() for part in line.split(",")]
+        if len(parts) == 3 and parts[0].startswith("GPU-"):
+            memory = parts[2].replace(" MiB", "")
+            size = f"{round(int(memory) / 1024)} GB" if memory.isdigit() else parts[2]
+            cards.append((parts[0], f"{parts[1]} ({size})"))
+    return cards
+
+
+def url_answers(url: str, timeout: float = 1.5) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
+def find_python() -> str | None:
+    """A Python of the version Wingman needs, to create the environment with."""
+    wanted = "%d.%d" % PYTHON_VERSION
+    probe = "import sys; print(sys.executable)"
+    for command in (["py", f"-{wanted}", "-c", probe], ["python", "-c", probe]):
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW
+            )
+            path = result.stdout.strip()
+            if result.returncode != 0 or not os.path.isfile(path):
+                continue
+            version = subprocess.run(
+                [path, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW,
+            ).stdout.strip()  # fmt: skip
+            if version == wanted:
+                return path
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return None
+
+
+# --- child processes -----------------------------------------------------------
+
+
+class KillOnExitJob:
+    """A Windows job: every process put in it ends when the launcher ends,
+    however that happens, so no model keeps a graphics card occupied."""
+
+    def __init__(self) -> None:
+        self.handle = None
+        if sys.platform != "win32":
+            return
+        try:
+            from ctypes import wintypes
+
+            class BasicLimits(ctypes.Structure):
+                _fields_ = [
+                    ("PerProcessUserTimeLimit", ctypes.c_int64),
+                    ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD),
+                    ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t),
+                    ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t),
+                    ("PriorityClass", wintypes.DWORD),
+                    ("SchedulingClass", wintypes.DWORD),
+                ]
+
+            class IoCounters(ctypes.Structure):
+                _fields_ = [(name, ctypes.c_uint64) for name in "abcdef"]
+
+            class ExtendedLimits(ctypes.Structure):
+                _fields_ = [
+                    ("BasicLimitInformation", BasicLimits),
+                    ("IoInfo", IoCounters),
+                    ("ProcessMemoryLimit", ctypes.c_size_t),
+                    ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                    ("PeakJobMemoryUsed", ctypes.c_size_t),
+                ]
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+            kernel32.SetInformationJobObject.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD
+            ]  # fmt: skip
+            kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+            handle = kernel32.CreateJobObjectW(None, None)
+            limits = ExtendedLimits()
+            limits.BasicLimitInformation.LimitFlags = 0x2000  # kill on job close
+            if handle and kernel32.SetInformationJobObject(
+                handle, 9, ctypes.byref(limits), ctypes.sizeof(limits)
+            ):
+                self.handle = handle
+                self._assign = kernel32.AssignProcessToJobObject
+        except Exception:
+            self.handle = None
+
+    def add(self, process: subprocess.Popen) -> None:
+        if self.handle:
+            try:
+                self._assign(self.handle, int(process._handle))
+            except Exception:
+                pass
+
+
+class Child:
+    """One background program whose output goes to a log file and a queue."""
+
+    def __init__(self, name: str, lines: "queue.Queue[tuple[str, str]]", job: KillOnExitJob):
+        self.name = name
+        self.lines = lines
+        self.job = job
+        self.process: subprocess.Popen | None = None
+
+    def running(self) -> bool:
+        return self.process is not None and self.process.poll() is None
+
+    def start(self, command: list[str], env: dict, cwd: str = ROOT) -> None:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        self.process = subprocess.Popen(
+            command, cwd=cwd, env=env, creationflags=NO_WINDOW,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )  # fmt: skip
+        self.job.add(self.process)
+        threading.Thread(target=self._pump, args=(self.process,), daemon=True).start()
+
+    def _pump(self, process: subprocess.Popen) -> None:
+        path = os.path.join(LOG_DIR, f"{self.name}.log")
+        with open(path, "w", encoding="utf-8", errors="replace") as log:
+            for raw in iter(process.stdout.readline, b""):
+                line = ANSI.sub("", raw.decode("utf-8", errors="replace")).rstrip()
+                log.write(line + "\n")
+                log.flush()
+                self.lines.put((self.name, line))
+        self.lines.put((self.name, f"--- {self.name} stopped (code {process.wait()}) ---"))
+
+    def stop(self, timeout: float = 8.0) -> None:
+        process = self.process
+        if process is None or process.poll() is not None:
+            return
+        process.terminate()
+        try:
+            process.wait(timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+# --- window --------------------------------------------------------------------
+
+
+def run_window() -> None:
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+    from tkinter.scrolledtext import ScrolledText
+
+    lines: "queue.Queue[tuple[str, str]]" = queue.Queue()
+    job = KillOnExitJob()
+    model = Child("model", lines, job)
+    core = Child("wingman", lines, job)
+    installer = Child("install", lines, job)
+    state = {
+        "settings": load_settings(),
+        "wanted": False,  # the user pressed Start and not yet Stop
+        "model_up": False,
+        "core_up": False,
+        "busy": False,
+    }
+
+    root = tk.Tk()
+    root.title("Wingman Launcher")
+    root.geometry("760x520")
+    root.minsize(620, 420)
+    icon = os.path.join(ROOT, "assets", "wingman-ai.ico")
+    if os.path.isfile(icon):
+        try:
+            root.iconbitmap(icon)
+        except tk.TclError:
+            pass
+
+    top = ttk.Frame(root, padding=12)
+    top.pack(fill="x")
+    status_labels = {}
+    for row, (key, title) in enumerate((("model", "AI model"), ("core", "Wingman"))):
+        dot = tk.Label(top, text="\u25cf", fg="#999999", font=("Segoe UI", 14))
+        dot.grid(row=row, column=0, padx=(0, 6))
+        ttk.Label(top, text=title, width=10, font=("Segoe UI", 10, "bold")).grid(
+            row=row, column=1, sticky="w"
+        )
+        text = ttk.Label(top, text="Stopped")
+        text.grid(row=row, column=2, sticky="w")
+        status_labels[key] = (dot, text)
+    top.columnconfigure(2, weight=1)
+
+    buttons = ttk.Frame(top)
+    buttons.grid(row=0, column=3, rowspan=2, sticky="e")
+    start_button = ttk.Button(buttons, text="Start", width=12)
+    stop_button = ttk.Button(buttons, text="Stop", width=12)
+    settings_button = ttk.Button(buttons, text="Settings", width=12)
+    for column, button in enumerate((start_button, stop_button, settings_button)):
+        button.grid(row=0, column=column, padx=3)
+
+    hint = ttk.Label(root, text="", padding=(12, 0), wraplength=720, foreground="#8a5a00")
+    hint.pack(fill="x")
+
+    log_box = ScrolledText(root, height=12, state="disabled", font=("Consolas", 9), wrap="word")
+    log_box.pack(fill="both", expand=True, padx=12, pady=(6, 4))
+    bottom = ttk.Frame(root, padding=(12, 0, 12, 10))
+    bottom.pack(fill="x")
+    ttk.Button(
+        bottom, text="Open log folder", command=lambda: os.startfile(LOG_DIR)
+        if os.path.isdir(LOG_DIR) else None,
+    ).pack(side="left")  # fmt: skip
+    show_model = tk.BooleanVar(value=False)
+    ttk.Checkbutton(bottom, text="Show the AI model's output too", variable=show_model).pack(
+        side="right"
+    )
+
+    def say(text: str) -> None:
+        log_box.configure(state="normal")
+        log_box.insert("end", text + "\n")
+        if int(log_box.index("end-1c").split(".")[0]) > 1500:
+            log_box.delete("1.0", "400.0")
+        log_box.see("end")
+        log_box.configure(state="disabled")
+
+    def set_status(key: str, color: str, text: str) -> None:
+        dot, label = status_labels[key]
+        dot.configure(fg=color)
+        label.configure(text=text)
+
+    def installed() -> bool:
+        return os.path.isfile(VENV_PYTHON)
+
+    def model_problem() -> str | None:
+        settings = state["settings"]
+        if not settings["use_local_model"]:
+            return None
+        if not settings["model_path"]:
+            return "No AI model file is chosen yet. Open Settings and pick a .gguf file."
+        if not os.path.isfile(settings["model_path"]):
+            return f"The AI model file was not found: {settings['model_path']}"
+        return None
+
+    # --- start / stop ---
+
+    def start_model_if_ready() -> None:
+        settings = state["settings"]
+        if not settings["use_local_model"] or model.running() or state["model_up"]:
+            return
+        if model_problem():
+            return
+        server = find_model_server()
+        if server is None or time.time() - os.path.getmtime(server) < 20:
+            return  # Wingman is still downloading it on its first start
+        say("Starting the AI model...")
+        model.start(model_command(server, settings), process_environment(settings),
+                    cwd=os.path.dirname(server))  # fmt: skip
+
+    def start() -> None:
+        if not installed():
+            install()
+            return
+        problem = model_problem()
+        if problem:
+            messagebox.showwarning("Wingman Launcher", problem)
+            return
+        state["wanted"] = True
+        os.makedirs(USERDATA, exist_ok=True)  # makes Wingman keep its data here
+        settings = state["settings"]
+        if settings["use_local_model"]:
+            sync_config(port=settings["port"])
+            start_model_if_ready()
+            if find_model_server() is None:
+                say("The AI model starts once Wingman has downloaded its model runner "
+                    "(first start only).")  # fmt: skip
+        if not core.running() and not state["core_up"]:
+            say("Starting Wingman...")
+            core.start([VENV_PYTHON, "main.py"], process_environment(settings))
+
+    def stop() -> None:
+        state["wanted"] = False
+        say("Stopping...")
+
+        def work() -> None:
+            if state["core_up"]:
+                try:  # a clean exit also stops Wingman's own helper programs
+                    request = urllib.request.Request(CORE_URL + "/shutdown", method="POST")
+                    urllib.request.urlopen(request, timeout=3).close()
+                    for _ in range(40):
+                        if not core.running() and not url_answers(CORE_URL + "/docs", 0.5):
+                            break
+                        time.sleep(0.25)
+                except Exception:
+                    pass
+            core.stop()
+            model.stop()
+            lines.put(("launcher", "Stopped."))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    # --- config values kept in Wingman's own files ---
+
+    def config_tool(*arguments: str) -> dict:
+        if not installed():
+            return {"missing": True}
+        try:
+            result = subprocess.run(
+                [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"), *arguments],
+                capture_output=True, text=True, timeout=30, cwd=ROOT, creationflags=NO_WINDOW,
+            )  # fmt: skip
+            return json.loads(result.stdout)
+        except Exception:
+            return {"missing": True}
+
+    def sync_config(port: int | None = None, game_path: str | None = None) -> None:
+        """Wingman's files are only written while Wingman is stopped."""
+        if state["core_up"] or core.running():
+            return
+        arguments = ["set"]
+        if port is not None:
+            arguments += ["--port", str(port)]
+        if game_path is not None:
+            arguments += ["--game-path", game_path]
+        config_tool(*arguments)
+
+    # --- first-time install ---
+
+    def install() -> None:
+        if installer.running():
+            return
+        python = find_python()
+        wanted = "%d.%d" % PYTHON_VERSION
+        if python is None:
+            if messagebox.askyesno(
+                "Wingman Launcher",
+                f"Wingman needs Python {wanted}, which was not found on this PC.\n\n"
+                "Open the Python download page? Install it with the option "
+                "'Add python.exe to PATH' ticked, then press Install again.",
+            ):
+                webbrowser.open(PYTHON_DOWNLOAD)
+            return
+        if not messagebox.askyesno(
+            "Wingman Launcher",
+            "Install Wingman's packages into this folder now?\n\n"
+            "This downloads several GB from the Python package index and can "
+            "take 10 to 30 minutes.",
+        ):
+            return
+        venv = os.path.join(ROOT, "venv")
+        pip_install = (
+            f'"{python}" -m venv "{venv}" && "{VENV_PYTHON}" -m pip install --upgrade pip'
+            f' && "{VENV_PYTHON}" -m pip install -r requirements.txt'
+        )
+        say("Installing. Leave this window open until it says it is finished.")
+        installer.start(["cmd", "/d", "/s", "/c", pip_install], dict(os.environ))
+
+    # --- settings page ---
+
+    def open_settings() -> None:
+        settings = state["settings"]
+        running = state["core_up"] or core.running()
+        page = tk.Toplevel(root)
+        page.title("Settings")
+        page.transient(root)
+        page.grab_set()
+        page.resizable(False, False)
+        frame = ttk.Frame(page, padding=14)
+        frame.pack(fill="both", expand=True)
+
+        use_model = tk.BooleanVar(value=settings["use_local_model"])
+        model_path = tk.StringVar(value=settings["model_path"])
+        port = tk.StringVar(value=str(settings["port"]))
+        context = tk.StringVar(value=str(settings["context"]))
+        cards = [("", "Let Wingman choose")] + list_graphics_cards()
+        if settings["gpu"] and settings["gpu"] not in [card[0] for card in cards]:
+            cards.append((settings["gpu"], f"Saved card (not found now): {settings['gpu']}"))
+        card = tk.StringVar(
+            value=next(label for uuid, label in cards if uuid == settings["gpu"])
+        )
+        stored = config_tool("get")
+        game_path = tk.StringVar(value=stored.get("game_path", ""))
+
+        def row(index: int, label: str, widget, extra=None, note: str = "") -> None:
+            ttk.Label(frame, text=label).grid(row=index * 2, column=0, sticky="w", pady=(8, 0))
+            widget.grid(row=index * 2, column=1, sticky="we", padx=6, pady=(8, 0))
+            if extra is not None:
+                extra.grid(row=index * 2, column=2, pady=(8, 0))
+            if note:
+                ttk.Label(frame, text=note, foreground="#666666", wraplength=430).grid(
+                    row=index * 2 + 1, column=1, columnspan=2, sticky="w", padx=6
+                )
+
+        def browse_model() -> None:
+            chosen = filedialog.askopenfilename(
+                parent=page, title="Choose the AI model file",
+                filetypes=[("GGUF model", "*.gguf"), ("All files", "*.*")],
+            )  # fmt: skip
+            if chosen:
+                model_path.set(os.path.normpath(chosen))
+
+        def browse_game() -> None:
+            chosen = filedialog.askdirectory(parent=page, title="Choose the Star Citizen folder")
+            if chosen:
+                game_path.set(os.path.normpath(chosen))
+
+        row(0, "Local AI model", ttk.Checkbutton(
+            frame, text="Start an AI model on this PC together with Wingman", variable=use_model,
+        ), note="Switch off if Wingman uses an online AI service with your own key.")  # fmt: skip
+        row(1, "Model file", ttk.Entry(frame, textvariable=model_path, width=58),
+            ttk.Button(frame, text="Browse...", command=browse_model),
+            "A .gguf chat model that supports tools. It must fit into the card's memory.")  # fmt: skip
+        row(2, "Graphics card", ttk.Combobox(
+            frame, textvariable=card, values=[label for _, label in cards], state="readonly",
+        ), note="Used for the AI model and for speech recognition. Pick the card the "
+                "game does not use, if you have two.")  # fmt: skip
+        row(3, "Port", ttk.Entry(frame, textvariable=port, width=10),
+            note="Change only if another program already uses this port.")  # fmt: skip
+        row(4, "Context size", ttk.Entry(frame, textvariable=context, width=10),
+            note="How much conversation the model holds at once, in tokens. "
+                 "Smaller needs less card memory.")  # fmt: skip
+        game_entry = ttk.Entry(frame, textvariable=game_path, width=58)
+        game_button = ttk.Button(frame, text="Browse...", command=browse_game)
+        game_note = "The folder that contains LIVE, for example C:\\Games\\StarCitizen."
+        if stored.get("missing"):
+            game_note = "Available after Wingman has been started once."
+        elif running:
+            game_note = "Stop Wingman to change the game folder."
+        if stored.get("missing") or running:
+            game_entry.configure(state="disabled")
+            game_button.configure(state="disabled")
+        row(5, "Star Citizen folder", game_entry, game_button, game_note)
+        frame.columnconfigure(1, weight=1)
+
+        def save() -> None:
+            try:
+                new_port, new_context = int(port.get()), int(context.get())
+            except ValueError:
+                messagebox.showwarning("Settings", "Port and context size must be numbers.",
+                                       parent=page)  # fmt: skip
+                return
+            if not 1024 <= new_port <= 65535 or not 2048 <= new_context <= 1_000_000:
+                messagebox.showwarning(
+                    "Settings", "The port must be between 1024 and 65535, the context size "
+                    "at least 2048.", parent=page,
+                )  # fmt: skip
+                return
+            settings.update(
+                use_local_model=use_model.get(),
+                model_path=model_path.get().strip().strip('"'),
+                port=new_port,
+                context=new_context,
+                gpu=next(uuid for uuid, label in cards if label == card.get()),
+            )
+            save_settings(settings)
+            if not stored.get("missing") and not running:
+                sync_config(game_path=game_path.get().strip())
+            page.destroy()
+            if state["wanted"] or state["core_up"] or state["model_up"]:
+                say("Settings saved. They apply after Stop and Start.")
+            else:
+                say("Settings saved.")
+
+        actions = ttk.Frame(frame)
+        actions.grid(row=20, column=0, columnspan=3, sticky="e", pady=(16, 0))
+        ttk.Button(actions, text="Save", command=save).pack(side="left", padx=4)
+        ttk.Button(actions, text="Cancel", command=page.destroy).pack(side="left")
+
+    # --- regular updates ---
+
+    def check_health() -> None:
+        port = state["settings"]["port"]
+        while True:
+            state["model_up"] = url_answers(f"http://127.0.0.1:{port}/health")
+            state["core_up"] = url_answers(CORE_URL + "/docs")
+            port = state["settings"]["port"]
+            time.sleep(2)
+
+    def refresh() -> None:
+        try:
+            while True:
+                name, line = lines.get_nowait()
+                if name != "model" or show_model.get() or line.startswith("---"):
+                    say(line if name == "launcher" else f"[{name}] {line}")
+                if name == "install" and line.startswith("---"):
+                    if installed() and line.endswith("(code 0) ---"):
+                        say("Installed. Open Settings to pick a model file, then press Start.")
+                    else:
+                        say("The installation did not finish. The lines above say why.")
+        except queue.Empty:
+            pass
+
+        settings = state["settings"]
+        if state["wanted"]:
+            start_model_if_ready()
+        if not settings["use_local_model"]:
+            set_status("model", "#999999", "Not used (online AI service)")
+        elif state["model_up"]:
+            name = os.path.basename(settings["model_path"]) if model.running() else "started elsewhere"
+            set_status("model", "#2e9e44", f"Running on port {settings['port']} ({name})")
+        elif model.running():
+            set_status("model", "#e0a000", "Loading the model...")
+        else:
+            set_status("model", "#999999", "Stopped")
+        if state["core_up"]:
+            set_status("core", "#2e9e44", "Running" if core.running() else "Running (started elsewhere)")
+        elif core.running():
+            set_status("core", "#e0a000", "Starting...")
+        else:
+            set_status("core", "#999999", "Stopped")
+
+        active = core.running() or model.running() or state["core_up"]
+        if not installed():
+            start_button.configure(text="Install", state="disabled" if installer.running() else "normal")
+            hint.configure(text="Wingman is not installed in this folder yet. Press Install.")
+        else:
+            start_button.configure(text="Start", state="disabled" if active else "normal")
+            hint.configure(text=model_problem() or "")
+        stop_button.configure(state="normal" if active or state["wanted"] else "disabled")
+        root.after(400, refresh)
+
+    def on_close() -> None:
+        if core.running() or model.running():
+            if not messagebox.askyesno(
+                "Wingman Launcher", "Closing the launcher stops Wingman and the AI model. Close?"
+            ):
+                return
+            try:
+                request = urllib.request.Request(CORE_URL + "/shutdown", method="POST")
+                urllib.request.urlopen(request, timeout=2).close()
+                core.process.wait(6)
+            except Exception:
+                pass
+            core.stop(2)
+            model.stop(2)
+        root.destroy()
+
+    start_button.configure(command=start)
+    stop_button.configure(command=stop)
+    settings_button.configure(command=open_settings)
+    root.protocol("WM_DELETE_WINDOW", on_close)
+    threading.Thread(target=check_health, daemon=True).start()
+    say(f"Folder: {ROOT}")
+    refresh()
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    run_window()
