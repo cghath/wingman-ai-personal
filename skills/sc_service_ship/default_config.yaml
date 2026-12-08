@@ -1,0 +1,47 @@
+module: skills.sc_service_ship.main
+name: ScServiceShip
+api_version: 3
+display_name: Star Citizen - Refuel / Repair and Restock
+author: personal build
+auto_activate: true
+discoverable_by_default: false
+tags:
+  - Star Citizen
+description:
+  en: Two macros for the landing pad, refuel and repair-and-restock, that replay the clicks you recorded once in the mobiGlas maintenance screen. Fixed phrases only, the AI is not involved.
+discovery_keywords:
+  - refuel
+  - rearm
+  - restock
+  - repair
+  - vehicle maintenance
+hint:
+  en: "One-time setup, landed at a pad. For refuel: do it by hand once and, before every click, hover over the spot and say 'save refuel step one', then 'two', and so on (up to six). Same for repair and restock with 'save repair step one'... Then 'refuel' or 'repair and restock' replays them; 'refuel and rearm' runs both. 'Clear refuel steps' or 'clear repair steps' starts one over."
+custom_properties:
+  - id: open_key
+    name: Key that opens mobiGlas
+    hint: Pressed before the clicks. Leave empty if your first recorded click needs no key.
+    value: f1
+    required: false
+    property_type: string
+  - id: open_pause
+    name: Pause after opening (seconds)
+    value: 2.5
+    required: true
+    property_type: number
+  - id: click_pause
+    name: Pause after each click (seconds)
+    hint: The maintenance screen takes a moment to load after the app icon is clicked. Raise this if clicks land too early.
+    value: 1.5
+    required: true
+    property_type: number
+  - id: close_after
+    name: Close mobiGlas afterwards
+    value: true
+    required: false
+    property_type: boolean
+  - id: require_game_focus
+    name: Only act while Star Citizen is the active window
+    value: true
+    required: false
+    property_type: boolean
