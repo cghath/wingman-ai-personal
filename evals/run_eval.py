@@ -36,7 +36,7 @@ MODELS = {
     "4b-q8": LM_MODELS / "lmstudio-community" / "Qwen3.5-4B-GGUF" / "Qwen3.5-4B-Q8_0.gguf",
     "9b-q4": LM_MODELS / "lmstudio-community" / "Qwen3.5-9B-GGUF" / "Qwen3.5-9B-Q4_K_M.gguf",
 }
-APPDATA = Path(os.environ["APPDATA"]) / "ShipBit" / "WingmanAI"
+APPDATA = HERE.parent / "userdata"  # Wingman's data folder in this build
 SERVER = APPDATA / "models" / "local-ai" / "llama-server-b9488-cuda" / "llama-server.exe"
 GPU_3060 = "GPU-a27afe8f-2809-710e-7ef4-1af68b3e4834"
 PAGE_PORT = 8765  # the progress page: http://127.0.0.1:8765

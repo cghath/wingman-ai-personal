@@ -1,7 +1,24 @@
 from os import makedirs, path
 from functools import lru_cache
-from platformdirs import PlatformDirs
+from platformdirs import PlatformDirs as _PlatformDirs
 from services.system_manager import LOCAL_VERSION
+
+# Personal build: when a folder named "userdata" exists next to main.py, all
+# of Wingman's data (configs, secrets, models, logs, skills' files) lives in
+# it instead of %APPDATA%\ShipBit\WingmanAI. Windows redirects AppData for
+# sandboxed apps, so a tool running in one would otherwise read and write a
+# different copy than Core does. Delete or rename the folder to go back.
+_LOCAL_DATA_DIR = path.join(path.abspath(path.dirname(__file__)), "..", "userdata")
+
+
+class PlatformDirs(_PlatformDirs):
+    @property
+    def user_data_dir(self) -> str:
+        if not path.isdir(_LOCAL_DATA_DIR):
+            return super().user_data_dir
+        target = path.abspath(path.join(_LOCAL_DATA_DIR, self.version or ""))
+        makedirs(target, exist_ok=True)
+        return target
 
 APP_NAME = "WingmanAI"
 APP_AUTHOR = "ShipBit"

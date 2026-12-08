@@ -18,7 +18,7 @@ rem The RTX 3060, by its hardware ID, so the order of the cards cannot matter.
 rem (Shown by: nvidia-smi --query-gpu=name,uuid --format=csv)
 set "CUDA_VISIBLE_DEVICES=GPU-a27afe8f-2809-710e-7ef4-1af68b3e4834"
 
-set "SERVER=%APPDATA%\ShipBit\WingmanAI\models\local-ai\llama-server-b9488-cuda\llama-server.exe"
+set "SERVER=%~dp0userdata\models\local-ai\llama-server-b9488-cuda\llama-server.exe"
 
 if not exist "%MODEL%" echo Model file not found: %MODEL% & pause & exit /b 1
 if not exist "%SERVER%" echo llama-server not found: %SERVER% & pause & exit /b 1
