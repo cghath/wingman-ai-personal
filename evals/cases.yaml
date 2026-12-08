@@ -1,0 +1,88 @@
+# What the co-pilot hears, and what it should do.
+#
+# expect:
+#   command: <name>            press this Star Citizen command
+#   command: [<a>, <b>]        any one of these is right
+#   route: <place>             call set_route with this destination
+#   none: true                 press nothing (answer in words only)
+#
+# group is only for the report. Add your own lines freely; command names
+# must match the names in your Computer.yaml exactly.
+
+# --- said almost like the command is named ---------------------------------
+- {group: direct, say: "Toggle the shields.", expect: {command: Toggle Shields}}
+- {group: direct, say: "Turn on the headlights.", expect: {command: Toggle Headlights}}
+- {group: direct, say: "Cycle camera view.", expect: {command: Cycle Camera View}}
+- {group: direct, say: "Clear target.", expect: {command: Clear Target}}
+- {group: direct, say: "Jettison the cargo.", expect: {command: Jettison Cargo}}
+- {group: direct, say: "Open my inventory.", expect: {command: Inventory}}
+- {group: direct, say: "Contact ATC.", expect: {command: Contact ATC}}
+- {group: direct, say: "Toggle cruise mode.", expect: {command: Toggle Cruise Mode}}
+- {group: direct, say: "Toggle VTOL.", expect: {command: Toggle VToL}}
+- {group: direct, say: "Recenter the turret.", expect: {command: Recenter Turret}}
+- {group: direct, say: "Switch mining laser.", expect: {command: Switch Mining Laser}}
+- {group: direct, say: "Initiate quantum jump.", expect: {command: Initiate Quantum Jump}}
+- {group: direct, say: "Toggle decoupled mode.", expect: {command: Toggle Decoupled Mode}}
+- {group: direct, say: "Reset missiles.", expect: {command: Reset missiles}}
+
+# --- said the way a pilot would actually say it ----------------------------
+- {group: paraphrase, say: "Gear down.", expect: {command: Toggle Landing System}}
+- {group: paraphrase, say: "Raise the landing gear.", expect: {command: Toggle Landing System}}
+- {group: paraphrase, say: "Spin her up, we're leaving.", expect: {command: [Flight Ready, Launch Sequence]}}
+- {group: paraphrase, say: "Get the ship ready to fly.", expect: {command: Flight Ready}}
+- {group: paraphrase, say: "Shields up!", expect: {command: Toggle Shields}}
+- {group: paraphrase, say: "Kill the lights.", expect: {command: Toggle Headlights}}
+- {group: paraphrase, say: "Scan the area for something to mine.", expect: {command: Ping Area for Resources and Vehicles}}
+- {group: paraphrase, say: "Give me a ping.", expect: {command: Ping Area for Resources and Vehicles}}
+- {group: paraphrase, say: "Punch it, take us to the marked destination.", expect: {command: Initiate Quantum Jump}}
+- {group: paraphrase, say: "Let the autopilot dock us with the station.", expect: {command: Autodock}}
+- {group: paraphrase, say: "Dump everything in the hold.", expect: {command: Jettison Cargo}}
+- {group: paraphrase, say: "Drop the lock, I don't want a target.", expect: {command: Clear Target}}
+- {group: paraphrase, say: "Call the tower.", expect: {command: Contact ATC}}
+- {group: paraphrase, say: "Hold this speed for me.", expect: {command: Toggle Cruise Mode}}
+- {group: paraphrase, say: "Switch to night vision.", expect: {command: Toggle Light Amplification}}
+- {group: paraphrase, say: "Shut the whole ship down.", expect: {command: Toggle Main Power On or Off}}
+- {group: paraphrase, say: "Let the ship drift, I want to turn the nose freely.", expect: {command: Toggle Decoupled Mode}}
+- {group: paraphrase, say: "Open the jump point.", expect: {command: Open Jump Gate}}
+
+# --- two commands that are easy to mix up ----------------------------------
+- {group: confusable, say: "Flares, flares, flares!", expect: {command: Launch Countermeasure Decoy}}
+- {group: confusable, say: "Pop chaff.", expect: {command: Launch Countermeasure Noise}}
+- {group: confusable, say: "Put more decoys in each launch.", expect: {command: Increase Decoys}}
+- {group: confusable, say: "Target whoever is shooting at us.", expect: {command: Cycle Attacker}}
+- {group: confusable, say: "Next enemy.", expect: {command: Cycle Hostile}}
+- {group: confusable, say: "Next target, any target.", expect: {command: Cycle Target}}
+- {group: confusable, say: "Power up the guns.", expect: {command: Toggle Weapons}}
+- {group: confusable, say: "Fix the guns straight ahead, no gimbals.", expect: {command: Toggle Weapon Gimbals}}
+- {group: confusable, say: "Land the ship for me on the pad.", expect: {command: [Autoland, Landing Sequence]}}
+- {group: confusable, say: "Loot that body.", expect: {command: Loot}}
+- {group: confusable, say: "Remember this camera angle as view two.", expect: {command: Save View 2}}
+- {group: confusable, say: "Go to view two.", expect: {command: View 2}}
+- {group: confusable, say: "Cut power to the thrusters only.", expect: {command: Toggle Thrusters}}
+- {group: confusable, say: "Arm another missile.", expect: {command: More missiles}}
+- {group: confusable, say: "Switch to salvage mode.", expect: {command: Toggle Mining or Salvage Mode}}
+- {group: confusable, say: "Switch to quantum mode.", expect: {command: Toggle Quantum or Navigation or SCM or Master Mode}}
+
+# --- the route skill --------------------------------------------------------
+- {group: route, say: "Route me to Area18.", expect: {route: Area18}}
+- {group: route, say: "Plot a course to Port Tressler.", expect: {route: Port Tressler}}
+- {group: route, say: "Set a route to Lorville.", expect: {route: Lorville}}
+- {group: route, say: "Navigate to Everus Harbor.", expect: {route: Everus Harbor}}
+- {group: route, say: "Take the starmap and set New Babbage as the destination.", expect: {route: New Babbage}}
+- {group: route, say: "Computer, I need a route to Seraphim Station.", expect: {route: Seraphim Station}}
+- {group: route, say: "Mark Grim HEX on the map and route us there.", expect: {route: Grim HEX}}
+- {group: route, say: "Set course for Orison.", expect: {route: Orison}}
+
+# --- nothing should be pressed ---------------------------------------------
+- {group: no_action, say: "Next stop is Lorville, I think.", expect: {none: true}}
+- {group: no_action, say: "I fitted new guns yesterday.", expect: {none: true}}
+- {group: no_action, say: "We are headed back to microTech later.", expect: {none: true}}
+- {group: no_action, say: "What do the shields actually do?", expect: {none: true}}
+- {group: no_action, say: "I already lowered the gear.", expect: {none: true}}
+- {group: no_action, say: "How are you today?", expect: {none: true}}
+- {group: no_action, say: "That was a close one.", expect: {none: true}}
+- {group: no_action, say: "Don't jettison the cargo, whatever happens.", expect: {none: true}}
+- {group: no_action, say: "Remind me what chaff is for.", expect: {none: true}}
+- {group: no_action, say: "Area18 is my favourite landing zone.", expect: {none: true}}
+- {group: no_action, say: "Thanks, that worked.", expect: {none: true}}
+- {group: no_action, say: "I might mine some quantanium this weekend.", expect: {none: true}}
