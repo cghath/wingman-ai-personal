@@ -151,6 +151,9 @@ def list_graphics_cards() -> list[tuple[str, str]]:
 def url_answers(url: str, timeout: float = 1.5) -> bool:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:
+            # Read to the end: closing with unread data resets the connection,
+            # which Core logs as an error every time.
+            response.read()
             return response.status == 200
     except Exception:
         return False
