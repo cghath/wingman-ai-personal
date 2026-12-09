@@ -655,6 +655,16 @@ def test_the_voice_switch_silences_reactions_and_holds_over_a_restart(monkeypatc
         await asyncio.sleep(0.5)
         assert wingman.said == [] and wingman.prompts == []
 
+        # Low fuel and shields down still come, in plain words, without the model.
+        skill._on_telemetry(make_event("shields_down", 1.0))
+        await until(lambda: wingman.said)
+        clock[0] += 60
+        skill._on_telemetry(make_event("hydrogen_low", 1.0, percent=12))
+        await until(lambda: len(wingman.said) == 2)
+        assert wingman.said == ["The shields are down.", "Hydrogen fuel is low: 12 percent."]
+        assert wingman.prompts == []
+        wingman.said.clear()
+
         # A new start reads the switch from disk.
         restarted = _skill(wingman, react_location=True, max_unanswered=0)
         restarted.get_generated_files_dir = lambda: str(tmp_path)

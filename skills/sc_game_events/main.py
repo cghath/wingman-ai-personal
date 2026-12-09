@@ -110,6 +110,13 @@ ANGLES = (
 )
 
 
+# Personal build: what is still said while the comments are switched off
+# ("solo mode"): low fuel and shields down, in plain words, without the model.
+SOLO_LOG_EVENTS = frozenset({"fuel_low"})
+SOLO_TELEMETRY_EVENTS = frozenset({"shields_down", "hydrogen_low"})
+SOLO_WORDING = {"Low fuel warning observed": "Fuel is low."}
+
+
 class ScGameEvents(Skill):
     def __init__(
         self, config: SkillConfig, settings: SettingsConfig, wingman: "WingmanContext"
@@ -237,6 +244,8 @@ class ScGameEvents(Skill):
     # --- reacting ---------------------------------------------------------------
 
     def _on_event(self, event) -> None:
+        if getattr(self, "_muted", False) and event.type not in SOLO_LOG_EVENTS:
+            return
         if event.type in ("shop_buy", "shop_sell") and event.status == "requested":
             return  # React once, to the confirmed trade with its name and amount.
         events = self._enabled_events()
@@ -279,6 +288,8 @@ class ScGameEvents(Skill):
         comes as often as the game shows it: 'under fire' every few seconds in
         a fight), and the routine pacing for what comes on every flight."""
         if event.type not in self._enabled_telemetry():
+            return
+        if getattr(self, "_muted", False) and event.type not in SOLO_TELEMETRY_EVENTS:
             return
         now = _now()
         offered = self._telemetry_offered.get(event.type)
@@ -341,7 +352,7 @@ class ScGameEvents(Skill):
 
     @command_action(
         label="Turn event comments off",
-        description="The Wingman stops commenting on game events on its own. It still answers questions about them.",
+        description="The Wingman stops commenting on game events on its own, except low fuel and shields down. It still answers questions about them.",
         respond="speak",
     )
     def turn_event_comments_off(self) -> str:
@@ -367,10 +378,12 @@ class ScGameEvents(Skill):
 
     async def _react(self, reports: list[str], groups: set[str] = frozenset()) -> bool:
         """Say one line about the reports. True when it was said."""
-        if getattr(self, "_muted", False):
-            return False
         try:
-            line = await self._phrase(reports)
+            if getattr(self, "_muted", False):
+                # Solo mode: only the warnings that passed, said plainly.
+                line = " ".join(SOLO_WORDING.get(report, report) for report in reports)
+            else:
+                line = await self._phrase(reports)
             if not line:
                 return False
             if self._should_wait():
