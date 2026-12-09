@@ -2034,6 +2034,21 @@ commands:
       skill_name: ScGameEvents
       function_name: turn_event_comments_on
       parameters: {}
+- name: Test Starmap Paste
+  description: 'Route: test whether pasting into the starmap search works.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Test paste
+  - Paste test
+  - Test the paste
+  - Run paste test
+  - Test starmap paste
+  actions:
+  - skill_action:
+      skill_name: ScSetRoute
+      function_name: test_paste
+      parameters: {}
 created_with_version: 3.2.16
 description: 'Your ship''s board computer. Controls all ship systems and executes commands.
 

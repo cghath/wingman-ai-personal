@@ -227,16 +227,19 @@ class ScSetRoute(Skill):
         time.sleep(0.1)
         keyboard.release(modifier)
 
-    def _enter_text(self, text: str, search_box: tuple[int, int]) -> str | None:
+    def _enter_text(
+        self, text: str, search_box: tuple[int, int], method: str | None = None, keys_fallback: bool = True
+    ) -> str | None:
         """Put the destination into the search box. Returns the text that was
         on the clipboard before, for the caller to put back later.
 
-        'paste' (default) pastes it and then looks at the box: if no text
-        arrived, it tries the other paste shortcut, and as a last resort
-        presses the keys one by one. Pasting is preferred because the game
-        sometimes doubles a letter that is typed."""
-        method = str(self.retrieve_custom_property_value("entry_method", []) or "paste")
+        'keys' (default) presses one key per letter. 'paste' pastes it and
+        then looks at the box: if no text arrived, it tries the other paste
+        shortcut, and as a last resort presses the keys. `_entered_with`
+        says afterwards what put the text there ("" when nothing did)."""
+        method = method or str(self.retrieve_custom_property_value("entry_method", []) or "keys")
         method = method.strip().lower()
+        self._entered_with = "keys"
         if method == "type":
             delay = self._number("typing_delay", 0.03)
             keyboard.write(text, delay=delay, hold=delay)
@@ -277,14 +280,33 @@ class ScSetRoute(Skill):
             time.sleep(0.4)
             ink = self._box_ink(search_box)
             if empty is None or ink is None:
+                self._entered_with = "unchecked"
                 self.log.info(f"ScSetRoute: pasted '{text}' with {name} (not checked).", server_only=True)
                 return previous
             if ink - empty >= TEXT_ARRIVED_INK:
+                self._entered_with = name
                 self.log.info(f"ScSetRoute: pasted '{text}' with {name}.", server_only=True)
                 return previous
             self.log.warning(f"ScSetRoute: {name} left the search box empty.", server_only=True)
-        self._press_keys(text)
+        self._entered_with = ""
+        if keys_fallback:
+            self._entered_with = "keys"
+            self._press_keys(text)
         return previous
+
+    def _run_paste_test(self, positions: dict) -> None:
+        starmap_key = str(self.retrieve_custom_property_value("starmap_key", []) or "f2")
+        self._tap(starmap_key)
+        time.sleep(self._number("open_pause", 2.5))
+        self._click_at(positions["search_box"])
+        time.sleep(self._number("click_pause", 0.6))
+        previous = self._enter_text(
+            "test", tuple(positions["search_box"]), method="paste", keys_fallback=False
+        )
+        time.sleep(0.5)
+        self._debug_shot("paste-test")
+        self._restore_clipboard(previous)
+        self._tap(starmap_key)
 
     def _press_keys(self, text: str) -> None:
         """Enter the text as real key presses, one key per character, like a
@@ -468,6 +490,30 @@ Do NOT call it when the user only mentions, plans or guesses a place ("next stop
     def cancel_route(self) -> str:
         waiting, self._pending = self._pending, None
         return "Route cancelled." if waiting else "No route is waiting."
+
+    @command_action(
+        label="Test starmap paste",
+        description="Opens the starmap, pastes the word 'test' into the search box, says whether it arrived, and closes the map. Sets no route.",
+        respond="speak",
+    )
+    async def test_paste(self) -> str:
+        if keyboard is None or mouse is None or Clipboard is None:
+            return "Keyboard, mouse or clipboard control is not available."
+        positions = self._load_positions()
+        if "search_box" not in positions:
+            return "The search box position is not saved yet."
+        if not self._game_in_front():
+            return "Star Citizen is not the active window, so nothing was pressed."
+        try:
+            await asyncio.to_thread(self._run_paste_test, positions)
+        except Exception as e:
+            return f"The paste test failed: {e}"
+        result = getattr(self, "_entered_with", "")
+        if result == "unchecked":
+            return "Pasted, but the screen could not be read to check it."
+        if result:
+            return f"Paste works with {result}."
+        return "Paste did not arrive: neither Ctrl V nor Shift Insert put text in the search box."
 
     # Not a tool: the AI never sees this. It is bound to fixed phrases in the
     # Wingman's commands ("save starmap search box" and so on), so it can only
