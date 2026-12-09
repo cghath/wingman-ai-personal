@@ -36,14 +36,71 @@ def _save(path: str, data: dict) -> None:
         yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False, width=1000)
 
 
+# Online AI services Core can talk to with the user's own key. The key is
+# stored under the same name in Core's secrets.yaml. "custom" is any address
+# that speaks the OpenAI format; Core calls that provider local_llm.
+ONLINE_SERVICES = ("openai", "openrouter", "google", "mistral", "groq", "cerebras", "xai", "perplexity")
+CUSTOM = "custom"
+SECRETS_FILE = "secrets.yaml"
+
+
+def _is_local(endpoint: str) -> bool:
+    return "://127.0.0.1" in endpoint or "://localhost" in endpoint
+
+
 def get_values(configs: str) -> dict:
+    """What the launcher shows. Keys are never returned, only whether one is saved."""
     settings = _load(os.path.join(configs, "settings.yaml"))
     defaults = _load(os.path.join(configs, "defaults.yaml"))
+    secrets_path = os.path.join(configs, SECRETS_FILE)
+    secrets = _load(secrets_path) if os.path.isfile(secrets_path) else {}
+    local_llm = defaults.get("local_llm") or {}
+    endpoint = local_llm.get("endpoint") or ""
+    provider = (defaults.get("features") or {}).get("conversation_provider") or ""
+    if provider == "local_llm":
+        service = "local" if _is_local(endpoint) or not endpoint else CUSTOM
+    else:
+        service = provider
+    models = {name: (defaults.get(name) or {}).get("conversation_model") or "" for name in ONLINE_SERVICES}
+    models[CUSTOM] = local_llm.get("conversation_model") or ""
+    saved = [name for name in ONLINE_SERVICES if secrets.get(name)]
+    if secrets.get("local_llm"):
+        saved.append(CUSTOM)
     return {
         "game_path": (settings.get("star_citizen") or {}).get("game_path") or "",
-        "endpoint": (defaults.get("local_llm") or {}).get("endpoint") or "",
-        "provider": (defaults.get("features") or {}).get("conversation_provider") or "",
+        "endpoint": endpoint,
+        "provider": provider,
+        "service": service,
+        "models": models,
+        "keys_saved": saved,
     }
+
+
+def set_service(configs: str, service: str, model: str, endpoint: str, key: str) -> None:
+    """Point Core at an online AI service and store its key, if one was given."""
+    path = os.path.join(configs, "defaults.yaml")
+    defaults = _load(path)
+    features = defaults.setdefault("features", {})
+    if service == CUSTOM:
+        if not endpoint.startswith(("https://", "http://")):
+            raise ValueError("the address must start with https://")
+        features["conversation_provider"] = "local_llm"
+        local_llm = defaults.setdefault("local_llm", {})
+        local_llm["endpoint"] = endpoint
+        local_llm["conversation_model"] = model or None
+    elif service in ONLINE_SERVICES:
+        features["conversation_provider"] = service
+        if model:
+            defaults.setdefault(service, {})["conversation_model"] = model
+    else:
+        raise ValueError(f"unknown service {service}")
+    _save(path, defaults)
+    if key:
+        secrets_path = os.path.join(configs, SECRETS_FILE)
+        secrets = _load(secrets_path) if os.path.isfile(secrets_path) else {}
+        secrets["local_llm" if service == CUSTOM else service] = key
+        with open(secrets_path, "w", encoding="utf-8") as f:
+            yaml.dump(secrets, f)
 
 
 def set_values(configs: str, game_path: str | None, port: int | None) -> None:
@@ -64,8 +121,11 @@ def set_values(configs: str, game_path: str | None, port: int | None) -> None:
         if (
             local_llm.get("endpoint") != endpoint
             or features.get("conversation_provider") != "local_llm"
+            or local_llm.get("conversation_model")
         ):
             local_llm["endpoint"] = endpoint
+            # A model name left from a custom online service means nothing here.
+            local_llm["conversation_model"] = None
             features["conversation_provider"] = "local_llm"
             _save(path, defaults)
         # A helper model that is served by the launcher's model (starter pack)
@@ -92,9 +152,12 @@ def get_runner(configs: str, backend: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set", "get-runner"])
+    parser.add_argument("action", choices=["get", "set", "set-service", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
+    parser.add_argument("--service")
+    parser.add_argument("--model", default="")
+    parser.add_argument("--endpoint", default="")
     parser.add_argument("--backend", choices=["cuda", "vulkan", "cpu"], default="vulkan")
     args = parser.parse_args()
     configs = config_dir()
@@ -105,6 +168,15 @@ def main() -> int:
         ok = get_runner(configs, args.backend)
         sys.stdout.write("Model runner ready.\n" if ok else "Model runner download failed.\n")
         return 0 if ok else 1
+    if args.action == "set-service":
+        # The key comes on standard input, never as an argument: arguments
+        # of a running program can be read by other programs.
+        key = sys.stdin.read().strip()
+        try:
+            set_service(configs, args.service or "", args.model.strip(), args.endpoint.strip(), key)
+        except ValueError as error:
+            sys.stdout.write(json.dumps({"error": str(error)}))
+            return 0
     if args.action == "set":
         set_values(configs, args.game_path, args.port)
     sys.stdout.write(json.dumps(get_values(configs)))

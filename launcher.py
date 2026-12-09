@@ -40,6 +40,21 @@ PYTHON_DOWNLOAD = "https://www.python.org/downloads/release/python-3119/"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
+# The AI services of the Settings page: id (as scripts/launcher_config.py
+# knows it) and label. "local" is the model the launcher starts itself.
+AI_SERVICES = (
+    ("local", "Local model on this PC"),
+    ("openai", "OpenAI"),
+    ("openrouter", "OpenRouter (many providers, also Claude)"),
+    ("google", "Google Gemini"),
+    ("mistral", "Mistral"),
+    ("groq", "Groq"),
+    ("cerebras", "Cerebras"),
+    ("xai", "xAI"),
+    ("perplexity", "Perplexity"),
+    ("custom", "Other service (OpenAI-compatible address)"),
+)
+
 DEFAULT_SETTINGS = {
     # Start llama-server together with Wingman. Off for an API-key provider.
     "use_local_model": True,
@@ -471,13 +486,16 @@ def run_window() -> None:
 
     # --- config values kept in Wingman's own files ---
 
-    def config_tool(*arguments: str) -> dict:
+    def config_tool(*arguments: str, secret: str = "") -> dict:
+        """`secret` (an API key) goes to the tool on standard input, never as
+        an argument and never into a log."""
         if not installed():
             return {"missing": True}
         try:
             result = subprocess.run(
                 [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"), *arguments],
-                capture_output=True, text=True, timeout=30, cwd=ROOT, creationflags=NO_WINDOW,
+                input=secret, capture_output=True, text=True, timeout=30, cwd=ROOT,
+                creationflags=NO_WINDOW,
             )  # fmt: skip
             return json.loads(result.stdout)
         except Exception:
@@ -530,6 +548,12 @@ def run_window() -> None:
     def open_settings() -> None:
         settings = state["settings"]
         running = state["core_up"] or core.running()
+        try:
+            if installed() and not running:
+                os.makedirs(USERDATA, exist_ok=True)
+                apply_starter_pack()  # so the AI service can be chosen before the first start
+        except OSError:
+            pass
         page = tk.Toplevel(root)
         page.title("Settings")
         page.transient(root)
@@ -550,6 +574,18 @@ def run_window() -> None:
         )
         stored = config_tool("get")
         game_path = tk.StringVar(value=stored.get("game_path", ""))
+        labels = dict(AI_SERVICES)
+        current = stored.get("service") if stored.get("service") in labels else "local"
+        service = tk.StringVar(value=labels[current])
+        models = dict(stored.get("models") or {})
+        model_name = tk.StringVar(value=models.get(current, ""))
+        address = tk.StringVar(value=stored.get("endpoint", "") if current == "custom" else "")
+        api_key = tk.StringVar(value="")
+        key_note = tk.StringVar(value="")
+        can_change_service = not stored.get("missing") and not running
+
+        def service_id() -> str:
+            return next(key for key, label in AI_SERVICES if label == service.get())
 
         def row(index: int, label: str, widget, extra=None, note: str = "") -> None:
             ttk.Label(frame, text=label).grid(row=index * 2, column=0, sticky="w", pady=(8, 0))
@@ -574,19 +610,65 @@ def run_window() -> None:
             if chosen:
                 game_path.set(os.path.normpath(chosen))
 
-        row(0, "Local AI model", ttk.Checkbutton(
-            frame, text="Start an AI model on this PC together with Wingman", variable=use_model,
-        ), note="Switch off if Wingman uses an online AI service with your own key.")  # fmt: skip
-        row(1, "Model file", ttk.Entry(frame, textvariable=model_path, width=58),
+        service_box = ttk.Combobox(
+            frame, textvariable=service, values=[label for _, label in AI_SERVICES], state="readonly",
+        )  # fmt: skip
+        service_note = "Local needs no key. An online service uses your own key and its prices."
+        if stored.get("missing"):
+            service_note = "Install Wingman first."
+        elif running:
+            service_note = "Stop Wingman to change the AI service or its key."
+        row(0, "AI service", service_box, note=service_note)
+        online = ttk.Frame(frame)
+        online.columnconfigure(1, weight=1)
+        ttk.Label(online, text="Model").grid(row=0, column=0, sticky="w")
+        model_entry = ttk.Entry(online, textvariable=model_name, width=46)
+        model_entry.grid(row=0, column=1, sticky="we", padx=6)
+        address_label = ttk.Label(online, text="Address")
+        address_entry = ttk.Entry(online, textvariable=address, width=46)
+        ttk.Label(online, text="API key").grid(row=2, column=0, sticky="w", pady=(6, 0))
+        key_entry = ttk.Entry(online, textvariable=api_key, width=46, show="\u2022")
+        key_entry.grid(row=2, column=1, sticky="we", padx=6, pady=(6, 0))
+        ttk.Label(online, textvariable=key_note, foreground="#666666", wraplength=430).grid(
+            row=3, column=1, sticky="w", padx=6
+        )
+        online.grid(row=2, column=1, columnspan=2, sticky="we", padx=0, pady=(4, 0))
+
+        def show_service(*_):
+            chosen = service_id()
+            if chosen == "local":
+                online.grid_remove()
+            else:
+                online.grid()
+                model_name.set(models.get(chosen, ""))
+                if chosen == "custom":
+                    address_label.grid(row=1, column=0, sticky="w", pady=(6, 0))
+                    address_entry.grid(row=1, column=1, sticky="we", padx=6, pady=(6, 0))
+                else:
+                    address_label.grid_remove()
+                    address_entry.grid_remove()
+                saved = chosen in (stored.get("keys_saved") or [])
+                key_note.set(
+                    "A key is saved. Leave empty to keep it." if saved
+                    else "Paste your key here. It is stored on this PC only, in Wingman's secrets file."
+                )
+            use_model.set(chosen == "local")
+
+        service_box.bind("<<ComboboxSelected>>", show_service)
+        show_service()
+        if not can_change_service:
+            for widget in (service_box, model_entry, address_entry, key_entry):
+                widget.configure(state="disabled")
+        row(2, "Model file", ttk.Entry(frame, textvariable=model_path, width=58),
             ttk.Button(frame, text="Browse...", command=browse_model),
             "A .gguf chat model that supports tools. It must fit into the card's memory.")  # fmt: skip
-        row(2, "Graphics card", ttk.Combobox(
+        row(3, "Graphics card", ttk.Combobox(
             frame, textvariable=card, values=[label for _, label in cards], state="readonly",
         ), note="Used for the AI model and for speech recognition. Pick the card the "
                 "game does not use, if you have two.")  # fmt: skip
-        row(3, "Port", ttk.Entry(frame, textvariable=port, width=10),
+        row(4, "Port", ttk.Entry(frame, textvariable=port, width=10),
             note="Change only if another program already uses this port.")  # fmt: skip
-        row(4, "Context size", ttk.Entry(frame, textvariable=context, width=10),
+        row(5, "Context size", ttk.Entry(frame, textvariable=context, width=10),
             note="How much conversation the model holds at once, in tokens. "
                  "Smaller needs less card memory.")  # fmt: skip
         game_entry = ttk.Entry(frame, textvariable=game_path, width=58)
@@ -599,7 +681,7 @@ def run_window() -> None:
         if stored.get("missing") or running:
             game_entry.configure(state="disabled")
             game_button.configure(state="disabled")
-        row(5, "Star Citizen folder", game_entry, game_button, game_note)
+        row(6, "Star Citizen folder", game_entry, game_button, game_note)
         frame.columnconfigure(1, weight=1)
 
         def save() -> None:
@@ -615,6 +697,24 @@ def run_window() -> None:
                     "at least 2048.", parent=page,
                 )  # fmt: skip
                 return
+            chosen = service_id()
+            if can_change_service and chosen != "local":
+                if not api_key.get().strip() and chosen not in (stored.get("keys_saved") or []):
+                    if chosen != "custom":
+                        messagebox.showwarning("Settings", "Enter the API key for this service.",
+                                               parent=page)  # fmt: skip
+                        return
+                answer = config_tool(
+                    "set-service", "--service", chosen, "--model", model_name.get().strip(),
+                    "--endpoint", address.get().strip(), secret=api_key.get().strip(),
+                )  # fmt: skip
+                api_key.set("")
+                if answer.get("error") or answer.get("missing"):
+                    messagebox.showwarning(
+                        "Settings", "The AI service was not saved: "
+                        + str(answer.get("error", "Wingman's settings were not found.")), parent=page,
+                    )  # fmt: skip
+                    return
             settings.update(
                 use_local_model=use_model.get(),
                 model_path=model_path.get().strip().strip('"'),
@@ -625,6 +725,8 @@ def run_window() -> None:
             save_settings(settings)
             if not stored.get("missing") and not running:
                 sync_config(game_path=game_path.get().strip())
+                if chosen == "local":
+                    sync_config(port=new_port)
             page.destroy()
             if state["wanted"] or state["core_up"] or state["model_up"]:
                 say("Settings saved. They apply after Stop and Start.")

@@ -21,8 +21,9 @@ from scripts.launcher_config import config_dir, get_values  # noqa: E402
 
 TEXT_FILES = (".yaml", ".yml", ".json", ".txt", ".md", ".migration")
 # Caches Core writes again by itself.
+# Caches, and above all the stored API keys.
 SKIPPED = (".default_voices.json", ".default_azure_voices.json",
-           ".default_edge_voices.json", ".default_inworld_voices.json")  # fmt: skip
+           ".default_edge_voices.json", ".default_inworld_voices.json", "secrets.yaml")  # fmt: skip
 
 
 def blank_personal_settings(path: str, model_port: int | None) -> None:
@@ -77,6 +78,8 @@ def main() -> int:
         os.path.join(target, "settings.yaml"), int(port) if port.isdigit() else None
     )
     traces = personal_traces(target)
+    if os.path.exists(os.path.join(target, "secrets.yaml")):
+        traces.append("secrets.yaml (API keys)")
     if traces:
         shutil.rmtree(pack, ignore_errors=True)
         sys.stderr.write("Personal details left in: " + ", ".join(traces) + "\n")

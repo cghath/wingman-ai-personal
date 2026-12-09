@@ -56,3 +56,52 @@ def test_starter_pack_only_fills_a_pc_without_configs(tmp_path):
     mine.write_text("from: me", encoding="utf-8")
     assert launcher.apply_starter_pack(str(tmp_path / "pack"), str(userdata)) is False
     assert mine.read_text(encoding="utf-8") == "from: me"
+
+
+def _configs(tmp_path):
+    import yaml
+
+    configs = tmp_path / "configs"
+    configs.mkdir()
+    (configs / "settings.yaml").write_text("star_citizen: {game_path: ''}\n", encoding="utf-8")
+    (configs / "defaults.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "features": {"conversation_provider": "local_llm"},
+                "local_llm": {"endpoint": "http://127.0.0.1:1240/v1"},
+                "openrouter": {"conversation_model": "a/b", "endpoint": "https://openrouter.ai/api/v1"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    return str(configs)
+
+
+def test_an_online_service_is_selected_and_its_key_is_never_handed_back(tmp_path):
+    from scripts import launcher_config
+
+    configs = _configs(tmp_path)
+    assert launcher_config.get_values(configs)["service"] == "local"
+
+    launcher_config.set_service(configs, "openrouter", "c/d", "", "made-up-key")
+    values = launcher_config.get_values(configs)
+    assert values["service"] == "openrouter" and values["models"]["openrouter"] == "c/d"
+    assert values["keys_saved"] == ["openrouter"]
+    assert "made-up-key" not in json.dumps(values)
+
+    # Saving again without a key keeps the stored one.
+    launcher_config.set_service(configs, "openrouter", "c/d", "", "")
+    assert launcher_config.get_values(configs)["keys_saved"] == ["openrouter"]
+
+
+def test_going_back_to_the_local_model_points_core_at_it_again(tmp_path):
+    from scripts import launcher_config
+
+    configs = _configs(tmp_path)
+    launcher_config.set_service(configs, "custom", "some-model", "https://example.invalid/v1", "k")
+    assert launcher_config.get_values(configs)["service"] == "custom"
+
+    launcher_config.set_values(configs, None, 1300)
+    values = launcher_config.get_values(configs)
+    assert values["service"] == "local" and values["endpoint"] == "http://127.0.0.1:1300/v1"
+    assert values["models"]["custom"] == ""
