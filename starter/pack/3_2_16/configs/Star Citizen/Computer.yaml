@@ -1925,6 +1925,28 @@ commands:
       skill_name: ScConsole
       function_name: close_console
       parameters: {}
+- name: Timer Status
+  description: 'Console: say the running timers.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Timer status
+  - Timers
+  - Status of timers
+  - What timers are running
+  - Which timers are running
+  - How long is left on the timer
+  - How much time is left on the timer
+  - How long on the timer
+  - Time left on the timer
+  - Check the timer
+  - Check timers
+  - Check the timers
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: timer_status
+      parameters: {}
 created_with_version: 3.2.16
 description: 'Your ship''s board computer. Controls all ship systems and executes commands.
 

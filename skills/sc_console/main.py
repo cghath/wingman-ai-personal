@@ -5,21 +5,33 @@ telemetry once a second: speed, fuel, boost, what is powered off, the warning
 lights, countermeasures, the pilot's vitals and the last telemetry events,
 with the location from the game log. "Close console" takes it away.
 
+Timers: "set a timer for ten minutes", "refinery timer for 2 hours", "cancel
+the refinery timer". They count down on the console, are announced when they
+end whether the console is open or not, and survive a restart.
+
 Command actions only, bound to fixed phrases: the AI is not involved and the
 skill adds no tools. It reads what Core already receives; it presses nothing
 and never touches the game's memory or files.
 """
 
+import asyncio
+import json
+import os
+import time
 from typing import TYPE_CHECKING
 
+from api.enums import SpeechPriority
 from api.interface import SettingsConfig, SkillConfig
 from skills.sc_console.render import render
+from skills.sc_console.timers import parse_cancel, parse_set, spoken_duration
 from skills.skill_base import Skill, command_action
 
 if TYPE_CHECKING:
     from wingmen.wingman_context import WingmanContext
 
 PANEL_TITLE = "Console"
+TIMERS_FILE = "timers.json"
+MAX_TIMERS = 8
 WAITING = {
     "off": "Game telemetry is switched off in Wingman's settings.",
     "waiting": "Waiting for Star Citizen.",
@@ -42,6 +54,15 @@ class ScConsole(Skill):
         self._group = None
         self._subscription = None
         self._shown = ""
+        self._timers: list[dict] = []  # {"name": str, "end": unix time}
+        self._active = False
+
+    async def prepare(self) -> None:
+        await super().prepare()
+        self._timers = self._load_timers()
+        if not self._active:
+            self._active = True
+            self.wingman.run_in_thread(self._timer_worker)
 
     def _number(self, prop: str, default: float, low: float, high: float) -> float:
         try:
@@ -98,6 +119,8 @@ class ScConsole(Skill):
         self._shown = ""
         await self._group.show()
         await self._draw(self.wingman.sc_telemetry.state())
+        for timer in list(self._timers):
+            await self._show_timer(timer)
         self._subscription = self.wingman.sc_telemetry.on_state(
             self._draw, interval=self._number("refresh_seconds", 1.0, 0.2, 10.0)
         )
@@ -119,6 +142,134 @@ class ScConsole(Skill):
             await self._group.hide()
         return "Console closed."
 
+    # --- timers -----------------------------------------------------------------
+
+    def _timers_path(self) -> str:
+        return os.path.join(self.get_generated_files_dir(), TIMERS_FILE)
+
+    def _load_timers(self) -> list[dict]:
+        try:
+            with open(self._timers_path(), "r", encoding="utf-8") as f:
+                stored = json.load(f)
+        except (OSError, ValueError):
+            return []
+        now = time.time()
+        return [
+            {"name": str(timer["name"])[:40], "end": float(timer["end"])}
+            for timer in (stored if isinstance(stored, list) else [])
+            if isinstance(timer, dict) and "name" in timer
+            # One that ended while Wingman was off is not announced late.
+            and isinstance(timer.get("end"), (int, float)) and timer["end"] > now
+        ][:MAX_TIMERS]
+
+    def _save_timers(self) -> None:
+        try:
+            with open(self._timers_path(), "w", encoding="utf-8") as f:
+                json.dump(self._timers, f, indent=2)
+        except OSError as e:
+            self.log.error(f"ScConsole: could not save the timers: {e}", server_only=True)
+
+    @staticmethod
+    def _title(timer: dict) -> str:
+        return timer["name"].capitalize()
+
+    def _label(self, timer: dict) -> str:
+        """'Timer', 'Timer 2', 'Refinery timer'."""
+        title = self._title(timer)
+        return title if timer["name"].startswith("timer") else f"{title} timer"
+
+    async def _show_timer(self, timer: dict) -> None:
+        """On the console, if it is open. The HUD counts down by itself."""
+        if self._group is None or self._subscription is None:
+            return
+        remaining = timer["end"] - time.time()
+        if remaining > 0:
+            await self._group.show_timer(self._title(timer), remaining, auto_close=True)
+
+    async def _set_timer(self, seconds: int, name: str) -> str:
+        if not name:
+            taken = {timer["name"] for timer in self._timers}
+            name = next(n for n in ["timer"] + [f"timer {i}" for i in range(2, 99)] if n not in taken)
+        existing = next((timer for timer in self._timers if timer["name"] == name), None)
+        if existing is None and len(self._timers) >= MAX_TIMERS:
+            return f"There are already {MAX_TIMERS} timers. Cancel one first."
+        timer = existing or {"name": name}
+        timer["end"] = time.time() + seconds
+        if existing is None:
+            self._timers.append(timer)
+        self._save_timers()
+        await self._show_timer(timer)
+        return f"{self._label(timer)} {'reset to' if existing else 'set for'} {spoken_duration(seconds)}."
+
+    async def _cancel_timers(self, which: str) -> str:
+        if not self._timers:
+            return "No timer is running."
+        if which == "*":
+            gone = list(self._timers)
+        elif which:
+            gone = [timer for timer in self._timers if timer["name"] == which]
+            if not gone:
+                names = ", ".join(self._title(timer) for timer in self._timers)
+                return f"There is no {which} timer. Running: {names}."
+        else:
+            gone = [self._timers[-1]]
+        for timer in gone:
+            self._timers.remove(timer)
+            if self._group is not None:
+                await self._group.remove_info(self._title(timer))
+        self._save_timers()
+        if len(gone) == 1:
+            return f"{self._title(gone[0])} cancelled."
+        return f"{len(gone)} timers cancelled."
+
+    async def on_transcript_shortcut(self, transcript: str) -> str | None:
+        """Called by Core before the model sees a sentence: timer orders are
+        carried out here, so the model cannot claim a timer it never set."""
+        order = parse_set(transcript)
+        if order:
+            return await self._set_timer(*order)
+        which = parse_cancel(transcript)
+        if which is not None:
+            return await self._cancel_timers(which)
+        return None
+
+    @command_action(
+        label="Timer status",
+        description="Says which console timers are running and how long each has left.",
+        respond="speak",
+    )
+    def timer_status(self) -> str:
+        now = time.time()
+        running = [timer for timer in self._timers if timer["end"] > now]
+        if not running:
+            return "No timer is running."
+        return " ".join(
+            f"{self._title(timer)}: {spoken_duration(self._rounded(timer['end'] - now))} left."
+            for timer in sorted(running, key=lambda timer: timer["end"])
+        )
+
+    @staticmethod
+    def _rounded(seconds: float) -> int:
+        """To the minute once more than two minutes are left: easier to hear."""
+        return max(1, int(seconds)) if seconds < 120 else int(round(seconds / 60)) * 60
+
+    async def _timer_worker(self) -> None:
+        while self._active:
+            await asyncio.sleep(1)
+            if not self._active:
+                break
+            try:
+                now = time.time()
+                for timer in [timer for timer in self._timers if timer["end"] <= now]:
+                    self._timers.remove(timer)
+                    self._save_timers()
+                    line = f"{self._label(timer)} is done."
+                    await self.wingman.hud.show_message(self.wingman.name, line, duration=15.0)
+                    await self.wingman.tts.speak(line, priority=SpeechPriority.EVENT)
+            except Exception as e:
+                self.log.error(f"ScConsole: timer check failed: {e}", server_only=True)
+
     async def unload(self) -> None:
+        self._active = False
         self._close()
         await super().unload()
