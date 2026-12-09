@@ -1993,6 +1993,12 @@ commands:
   - Silence
   - Proactive comments off
   - Turn off proactive comments
+  - No commentary
+  - No comments
+  - No more talking
+  - Commentary stop
+  - Mute commentary
+  - Mute comments
   actions:
   - skill_action:
       skill_name: ScGameEvents
@@ -2020,6 +2026,9 @@ commands:
   - You can talk again
   - Proactive comments on
   - Turn on proactive comments
+  - Unmute commentary
+  - Unmute comments
+  - Commentary back on
   actions:
   - skill_action:
       skill_name: ScGameEvents

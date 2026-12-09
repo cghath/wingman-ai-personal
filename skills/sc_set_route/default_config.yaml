@@ -72,6 +72,12 @@ custom_properties:
     value: 0.03
     required: true
     property_type: number
+  - id: debug_screenshots
+    name: Save pictures of the route steps (for troubleshooting)
+    hint: Saves three screenshots per route to this PC only (generated_files/ScSetRoute/debug, newest twelve kept). Switch off when routing works.
+    value: true
+    required: false
+    property_type: boolean
   - id: close_map_after
     name: Close the map afterwards
     value: true

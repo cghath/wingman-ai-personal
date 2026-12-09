@@ -248,6 +248,30 @@ class ScSetRoute(Skill):
         except Exception:
             pass
 
+    def _debug_shot(self, step: str) -> None:
+        """With 'debug_screenshots' on: a picture of the screen after a step,
+        kept on this PC only, to see what the game showed when a route failed.
+        The newest twelve are kept."""
+        if not self._flag("debug_screenshots", False):
+            return
+        try:
+            from PIL import ImageGrab
+
+            folder = os.path.join(self.get_generated_files_dir(), "debug")
+            os.makedirs(folder, exist_ok=True)
+            image = ImageGrab.grab()
+            image.thumbnail((1920, 1080))
+            name = time.strftime("%Y%m%d-%H%M%S") + f"-{step}.jpg"
+            image.convert("RGB").save(os.path.join(folder, name), quality=70)
+            for old in sorted(os.listdir(folder))[:-12]:
+                os.remove(os.path.join(folder, old))
+            self.log.info(
+                f"ScSetRoute: {step}: window in front is '{_foreground_window_title()}'.",
+                server_only=True,
+            )
+        except Exception as e:
+            self.log.warning(f"ScSetRoute: no debug picture ({e}).", server_only=True)
+
     def _run_sequence(self, destination: str, positions: dict) -> None:
         starmap_key = str(self.retrieve_custom_property_value("starmap_key", []) or "f2")
         click_pause = self._number("click_pause", 0.6)
@@ -260,16 +284,19 @@ class ScSetRoute(Skill):
         self._select_existing_text()
         previous_clipboard = self._enter_text(destination)
         time.sleep(self._number("results_pause", 1.5))
+        self._debug_shot("1-after-paste")
         # Only now: put back too early, a slow game pastes the old text.
         self._restore_clipboard(previous_clipboard)
 
         self._click_at(positions["first_result"])
         time.sleep(self._number("route_pause", 3.5))
+        self._debug_shot("2-before-set-route")
 
         self._click_at(positions["route_button"])
         # The game works out the route after this click; closing the map too
         # early can drop it.
         time.sleep(max(click_pause, 1.5))
+        self._debug_shot("3-after-set-route")
 
         if self._flag("close_map_after", True):
             self._tap(starmap_key)
