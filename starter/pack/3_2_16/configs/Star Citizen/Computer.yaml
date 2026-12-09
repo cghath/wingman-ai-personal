@@ -1964,6 +1964,67 @@ commands:
       skill_name: ScConsole
       function_name: timer_status
       parameters: {}
+- name: Commentary Off
+  description: Stops the unprompted comments on game events.
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Commentary off
+  - Comments off
+  - Turn off commentary
+  - Turn off the commentary
+  - Turn off comments
+  - Turn off the comments
+  - Turn commentary off
+  - Turn comments off
+  - Stop commentary
+  - Stop the commentary
+  - Stop commenting
+  - No more comments
+  - No more commentary
+  - Solo mode
+  - Quiet mode
+  - Go quiet
+  - Stop talking
+  - Stop talking so much
+  - Be quiet
+  - Shut up
+  - Shut the fuck up
+  - Silence
+  - Proactive comments off
+  - Turn off proactive comments
+  actions:
+  - skill_action:
+      skill_name: ScGameEvents
+      function_name: turn_event_comments_off
+      parameters: {}
+- name: Commentary On
+  description: Brings back the unprompted comments on game events.
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Commentary on
+  - Comments on
+  - Turn on commentary
+  - Turn on the commentary
+  - Turn on comments
+  - Turn on the comments
+  - Turn commentary on
+  - Turn comments on
+  - Start commentary
+  - Start the commentary
+  - Resume commentary
+  - Audience mode
+  - Show mode
+  - Stream mode
+  - You can talk again
+  - Proactive comments on
+  - Turn on proactive comments
+  actions:
+  - skill_action:
+      skill_name: ScGameEvents
+      function_name: turn_event_comments_on
+      parameters: {}
 created_with_version: 3.2.16
 description: 'Your ship''s board computer. Controls all ship systems and executes commands.
 

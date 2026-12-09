@@ -639,3 +639,34 @@ def test_the_tool_answers_about_the_ship_and_the_pilot():
     _sources(wingman, telemetry=False, released=False)
     answer = asyncio.run(skill.star_citizen_status("pilot"))
     assert "telemetry" not in answer.lower() and "settings" not in answer
+
+
+def test_the_voice_switch_silences_reactions_and_holds_over_a_restart(monkeypatch, tmp_path):
+    clock = _clocked(monkeypatch)
+    wingman = FakeWingman()
+
+    async def run():
+        skill = _skill(wingman, react_location=True, max_unanswered=0)
+        skill.get_generated_files_dir = lambda: str(tmp_path)
+        assert skill.turn_event_comments_off() == "Commentary off."
+        for event in ARRIVAL:
+            skill._on_event(event)
+            clock[0] += 1
+        await asyncio.sleep(0.5)
+        assert wingman.said == [] and wingman.prompts == []
+
+        # A new start reads the switch from disk.
+        restarted = _skill(wingman, react_location=True, max_unanswered=0)
+        restarted.get_generated_files_dir = lambda: str(tmp_path)
+        assert restarted._mute_file().exists()
+
+        assert skill.turn_event_comments_on() == "Commentary on."
+        assert not skill._mute_file().exists()
+        clock[0] += 600
+        for event in ARRIVAL:
+            skill._on_event(event)
+            clock[0] += 1
+        await until(lambda: wingman.said)
+        await skill.unload()
+
+    asyncio.run(run())

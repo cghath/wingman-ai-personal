@@ -43,7 +43,7 @@ from skills.sc_game_events.notifications import (
     enabled_notification_events,
 )
 from skills.sc_game_events import telemetry
-from skills.skill_base import Skill, tool
+from skills.skill_base import Skill, command_action, tool
 
 if TYPE_CHECKING:
     from wingmen.wingman_context import WingmanContext
@@ -206,6 +206,7 @@ class ScGameEvents(Skill):
 
     async def prepare(self) -> None:
         await super().prepare()
+        self._muted = self._mute_file().exists()
         self._subscription = self.wingman.sc_gamelog.on("*", self._on_event)
         self._telemetry = self.wingman.sc_telemetry.on("*", self._on_telemetry)
 
@@ -332,8 +333,42 @@ class ScGameEvents(Skill):
                 return
             await self._react(reports, groups)
 
+    # --- personal build: a voice switch for the spoken reactions ---------------
+
+    def _mute_file(self) -> Path:
+        """Exists while the reactions are switched off, so it holds over a restart."""
+        return Path(self.get_generated_files_dir()) / "comments_off"
+
+    @command_action(
+        label="Turn event comments off",
+        description="The Wingman stops commenting on game events on its own. It still answers questions about them.",
+        respond="speak",
+    )
+    def turn_event_comments_off(self) -> str:
+        self._muted = True
+        try:
+            self._mute_file().touch()
+        except OSError as error:
+            self.log.error(f"ScGameEvents: could not save the switch: {error}", server_only=True)
+        return "Commentary off."
+
+    @command_action(
+        label="Turn event comments on",
+        description="The Wingman comments on game events on its own again.",
+        respond="speak",
+    )
+    def turn_event_comments_on(self) -> str:
+        self._muted = False
+        try:
+            self._mute_file().unlink(missing_ok=True)
+        except OSError as error:
+            self.log.error(f"ScGameEvents: could not save the switch: {error}", server_only=True)
+        return "Commentary on."
+
     async def _react(self, reports: list[str], groups: set[str] = frozenset()) -> bool:
         """Say one line about the reports. True when it was said."""
+        if getattr(self, "_muted", False):
+            return False
         try:
             line = await self._phrase(reports)
             if not line:
