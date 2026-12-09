@@ -220,6 +220,8 @@ class ScSetRoute(Skill):
         except Exception:
             return None
 
+    # The modifier is held well before and after the key: with 0.05 s the game
+    # missed Ctrl and the paste never arrived (found with "test paste").
     def _chord(self, modifier: str, key: str) -> None:
         keyboard.press(modifier)
         time.sleep(0.12)
@@ -233,11 +235,12 @@ class ScSetRoute(Skill):
         """Put the destination into the search box. Returns the text that was
         on the clipboard before, for the caller to put back later.
 
-        'keys' (default) presses one key per letter. 'paste' pastes it and
-        then looks at the box: if no text arrived, it tries the other paste
-        shortcut, and as a last resort presses the keys. `_entered_with`
+        'paste' (default) pastes it and then looks at the box: if no text
+        arrived, it tries the other paste shortcut, and as a last resort
+        presses the keys, which the game sometimes doubles. 'keys' always
+        presses one key per letter. `_entered_with`
         says afterwards what put the text there ("" when nothing did)."""
-        method = method or str(self.retrieve_custom_property_value("entry_method", []) or "keys")
+        method = method or str(self.retrieve_custom_property_value("entry_method", []) or "paste")
         method = method.strip().lower()
         self._entered_with = "keys"
         if method == "type":
