@@ -191,10 +191,20 @@ class ScSetRoute(Skill):
         time.sleep(0.06)
         mouse.release()
 
-    def _enter_text(self, text: str) -> None:
+    def _select_existing_text(self) -> None:
+        """Ctrl+A in the search box, so what is entered next replaces what an
+        earlier search left there instead of being added to it."""
+        keyboard.press("ctrl")
+        time.sleep(0.05)
+        self._tap("a")
+        time.sleep(0.05)
+        keyboard.release("ctrl")
+        time.sleep(0.15)
+
+    def _enter_text(self, text: str) -> str | None:
         """Paste the text from the clipboard (default) or type it letter by
-        letter. Pasting puts the text on the clipboard, presses Ctrl+V and
-        then puts back the text that was there before."""
+        letter. Returns the text that was on the clipboard before, for the
+        caller to put back once the game has had time to read the paste."""
         method = str(self.retrieve_custom_property_value("entry_method", []) or "paste")
         if method.strip().lower() == "paste" and Clipboard is not None:
             previous = None
@@ -205,17 +215,20 @@ class ScSetRoute(Skill):
                     except Exception:
                         previous = None  # empty, or not text (an image)
                     clipboard.set_clipboard(text)
-                time.sleep(0.1)
+                time.sleep(0.2)
+                # Another program can take the clipboard in between: paste
+                # only what is really there.
+                with Clipboard() as clipboard:
+                    on_clipboard = clipboard["text"]
+                if on_clipboard != text:
+                    raise RuntimeError("the clipboard does not hold the destination")
                 keyboard.press("ctrl")
                 time.sleep(0.05)
                 self._tap("v")
                 time.sleep(0.05)
                 keyboard.release("ctrl")
-                time.sleep(0.3)
-                if isinstance(previous, str) and previous:
-                    with Clipboard() as clipboard:
-                        clipboard.set_clipboard(previous)
-                return
+                self.log.info(f"ScSetRoute: pasted '{text}'.", server_only=True)
+                return previous if isinstance(previous, str) and previous else None
             except Exception as e:
                 keyboard.release("ctrl")
                 self.log.warning(
@@ -223,6 +236,17 @@ class ScSetRoute(Skill):
                 )
         delay = self._number("typing_delay", 0.03)
         keyboard.write(text, delay=delay, hold=delay)
+        self.log.info(f"ScSetRoute: typed '{text}'.", server_only=True)
+        return None
+
+    def _restore_clipboard(self, previous: str | None) -> None:
+        if previous is None or Clipboard is None:
+            return
+        try:
+            with Clipboard() as clipboard:
+                clipboard.set_clipboard(previous)
+        except Exception:
+            pass
 
     def _run_sequence(self, destination: str, positions: dict) -> None:
         starmap_key = str(self.retrieve_custom_property_value("starmap_key", []) or "f2")
@@ -233,8 +257,11 @@ class ScSetRoute(Skill):
 
         self._click_at(positions["search_box"])
         time.sleep(click_pause)
-        self._enter_text(destination)
+        self._select_existing_text()
+        previous_clipboard = self._enter_text(destination)
         time.sleep(self._number("results_pause", 1.5))
+        # Only now: put back too early, a slow game pastes the old text.
+        self._restore_clipboard(previous_clipboard)
 
         self._click_at(positions["first_result"])
         time.sleep(self._number("route_pause", 3.5))

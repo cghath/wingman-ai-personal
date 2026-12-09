@@ -34,3 +34,8 @@ def test_fixed_phrases_match_with_filler_words_around_them():
 def test_a_negated_order_is_not_a_fixed_phrase():
     assert ("open", "console") not in instant_candidates("Don't open console.", "Computer")
     assert ("close", "console") not in instant_candidates("Please don't close console", "Computer")
+
+
+def test_a_fixed_phrase_after_a_comma_matches():
+    assert ("open", "console") in instant_candidates("Console, Open console.", "Computer")
+    assert ("open", "console") not in instant_candidates("No, don't open console.", "Computer")

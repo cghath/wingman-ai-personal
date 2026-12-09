@@ -94,7 +94,8 @@ def instant_candidates(transcript: str, wingman_name: str) -> list[tuple[str, ..
     """The word sequences that may be an instant activation phrase, the most
     literal first: the sentence as said, without the wingman's name, without
     lead-in and trailing filler words, and the same for its last sentence
-    ("Didn't work. Open console."). A phrase is still matched whole."""
+    ("Didn't work. Open console.") and its last clause. A phrase is still
+    matched whole."""
     import re
 
     def variants(text: str) -> list[tuple[str, ...]]:
@@ -110,7 +111,9 @@ def instant_candidates(transcript: str, wingman_name: str) -> list[tuple[str, ..
 
     last_sentence = re.split(r"(?<=[.!?])\s+", transcript.strip())[-1]
     found: list[tuple[str, ...]] = []
-    for candidate in variants(transcript) + variants(last_sentence):
+    # "Console, open console.": the part after the last comma, too.
+    last_clause = re.split(r"[,;.!?]\s+", transcript.strip())[-1]
+    for candidate in variants(transcript) + variants(last_sentence) + variants(last_clause):
         if candidate and candidate not in found:
             found.append(candidate)
     return found
