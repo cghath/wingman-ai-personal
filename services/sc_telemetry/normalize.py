@@ -112,6 +112,10 @@ def _vehicle(vehicle: dict | None) -> dict | None:
             "g": g_current,
             "g_max": g_max,
             "hydrogen_fuel": float(instruments.get("hydrogen_fuel", 0.0)),
+            # Personal build: the game leaves this empty today (4.10.2). Kept apart from a real
+            # reading by quantum_fuel_sent, so nothing shows a made-up empty tank.
+            "quantum_fuel": float(instruments.get("quantum_fuel", 0.0)),
+            "quantum_fuel_sent": "quantum_fuel" in instruments,
             "boost_engaged": bool(boost.get("engaged", False)),
             "boost_output": float(boost.get("output", 0.0)),
             "boost_reserves": float(boost.get("reserves", 0.0)),

@@ -46,6 +46,9 @@ def _ship(vehicle: dict, weapons: dict | None) -> list[str]:
         ("Hydrogen", _percent(fuel), fuel < 0.25),
         ("Boost", _percent(instruments.get("boost_reserves", 0.0)), bool(instruments.get("boost_critical"))),
     ]
+    if instruments.get("quantum_fuel_sent"):
+        quantum = float(instruments.get("quantum_fuel", 0.0))
+        rows.insert(2, ("Quantum", _percent(quantum), quantum < 0.25))
     altitude = float(instruments.get("radar_altitude", NO_READING))
     if abs(altitude) < NO_READING:
         rows.append(("Altitude", _distance(altitude), False))

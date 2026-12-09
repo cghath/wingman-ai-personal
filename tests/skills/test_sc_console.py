@@ -31,3 +31,11 @@ def test_console_says_why_nothing_comes_and_lists_events():
     text = render(None, None, [event], waiting="Waiting for Star Citizen.", now=130.0)
 
     assert text.splitlines() == ["Waiting for Star Citizen.", "- 30s ago: The shields are down."]
+
+
+def test_quantum_fuel_appears_only_once_the_game_sends_it():
+    state = next(s for s in _states() if s["vehicle"])
+    assert "Quantum" not in render(state)
+
+    state["vehicle"]["instruments"].update(quantum_fuel=0.5, quantum_fuel_sent=True)
+    assert "Quantum | 50%" in render(state)
