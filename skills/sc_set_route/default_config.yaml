@@ -57,8 +57,8 @@ custom_properties:
     property_type: number
   - id: entry_method
     name: How the destination is entered
-    hint: "keys: press one key per letter, like typing by hand (the game takes this reliably). paste: copy it to the clipboard and press Ctrl+V (your previous clipboard text is put back). type: send the letters as text."
-    value: keys
+    hint: "paste: paste it from the clipboard, check that it arrived, and press the keys one by one only if it did not (your previous clipboard text is put back). keys: always press one key per letter. type: send the letters as text."
+    value: paste
     required: true
     property_type: single_select
     options:

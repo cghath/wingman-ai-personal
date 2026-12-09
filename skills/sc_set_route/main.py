@@ -51,6 +51,9 @@ SAVE_PHRASES = {
 POSITIONS_FILE = "positions.json"
 GAME_WINDOW_TITLE = "star citizen"
 MAX_DESTINATION_CHARS = 60
+# Bright pixels that must appear in the search box strip for a paste to count
+# as arrived: an empty box measures about 0, a short name over a hundred.
+TEXT_ARRIVED_INK = 40
 
 # "Route to X", "set a course for X", "plot a route to X", "navigate to X",
 # with or without the Wingman's name and "please" in front. Group 1 is X.
@@ -191,47 +194,97 @@ class ScSetRoute(Skill):
         time.sleep(0.06)
         mouse.release()
 
-    def _enter_text(self, text: str) -> str | None:
-        """Paste the text from the clipboard (default) or type it letter by
-        letter. Returns the text that was on the clipboard before, for the
-        caller to put back once the game has had time to read the paste."""
-        method = str(self.retrieve_custom_property_value("entry_method", []) or "keys")
+    @staticmethod
+    def _box_ink(search_box: tuple[int, int]) -> int | None:
+        """How much bright (text) colour the search box shows right now, from a
+        screenshot of the strip left of the saved click spot. About 0 for an
+        empty box and several hundred with a name in it. None when the screen
+        cannot be read."""
+        try:
+            import ctypes
+
+            from PIL import ImageGrab
+
+            image = ImageGrab.grab().convert("RGB")
+            scale = image.width / max(1, ctypes.windll.user32.GetSystemMetrics(0))
+            x, y = search_box
+            strip = image.crop(
+                (int((x - 260) * scale), int((y - 14) * scale), int((x + 20) * scale), int((y + 14) * scale))
+            )
+            # Counted on a strip of fixed size, whatever the screen resolution.
+            strip = strip.resize((245, 25))
+            pixels = strip.tobytes()
+            return sum(
+                1 for i in range(0, len(pixels), 3) if min(pixels[i], pixels[i + 1], pixels[i + 2]) > 170
+            )
+        except Exception:
+            return None
+
+    def _chord(self, modifier: str, key: str) -> None:
+        keyboard.press(modifier)
+        time.sleep(0.12)
+        self._tap(key)
+        time.sleep(0.1)
+        keyboard.release(modifier)
+
+    def _enter_text(self, text: str, search_box: tuple[int, int]) -> str | None:
+        """Put the destination into the search box. Returns the text that was
+        on the clipboard before, for the caller to put back later.
+
+        'paste' (default) pastes it and then looks at the box: if no text
+        arrived, it tries the other paste shortcut, and as a last resort
+        presses the keys one by one. Pasting is preferred because the game
+        sometimes doubles a letter that is typed."""
+        method = str(self.retrieve_custom_property_value("entry_method", []) or "paste")
         method = method.strip().lower()
-        if method == "keys":
+        if method == "type":
+            delay = self._number("typing_delay", 0.03)
+            keyboard.write(text, delay=delay, hold=delay)
+            self.log.info(f"ScSetRoute: typed '{text}'.", server_only=True)
+            return None
+        if method != "paste" or Clipboard is None:
             self._press_keys(text)
             return None
-        if method == "paste" and Clipboard is not None:
-            previous = None
+
+        previous = None
+        try:
+            with Clipboard() as clipboard:
+                try:
+                    previous = clipboard["text"]
+                except Exception:
+                    previous = None  # empty, or not text (an image)
+                clipboard.set_clipboard(text)
+            time.sleep(0.2)
+            # Another program can take the clipboard in between: paste only
+            # what is really there.
+            with Clipboard() as clipboard:
+                on_clipboard = clipboard["text"]
+            if on_clipboard != text:
+                raise RuntimeError("the clipboard does not hold the destination")
+        except Exception as e:
+            self.log.warning(f"ScSetRoute: clipboard failed ({e}), pressing keys.", server_only=True)
+            self._press_keys(text)
+            return None
+        previous = previous if isinstance(previous, str) and previous else None
+
+        empty = self._box_ink(search_box)
+        for name, modifier, key in (("Ctrl+V", "ctrl", "v"), ("Shift+Insert", "shift", "insert")):
             try:
-                with Clipboard() as clipboard:
-                    try:
-                        previous = clipboard["text"]
-                    except Exception:
-                        previous = None  # empty, or not text (an image)
-                    clipboard.set_clipboard(text)
-                time.sleep(0.2)
-                # Another program can take the clipboard in between: paste
-                # only what is really there.
-                with Clipboard() as clipboard:
-                    on_clipboard = clipboard["text"]
-                if on_clipboard != text:
-                    raise RuntimeError("the clipboard does not hold the destination")
-                keyboard.press("ctrl")
-                time.sleep(0.05)
-                self._tap("v")
-                time.sleep(0.05)
-                keyboard.release("ctrl")
-                self.log.info(f"ScSetRoute: pasted '{text}'.", server_only=True)
-                return previous if isinstance(previous, str) and previous else None
-            except Exception as e:
-                keyboard.release("ctrl")
-                self.log.warning(
-                    f"ScSetRoute: paste failed ({e}), typing instead.", server_only=True
-                )
-        delay = self._number("typing_delay", 0.03)
-        keyboard.write(text, delay=delay, hold=delay)
-        self.log.info(f"ScSetRoute: typed '{text}'.", server_only=True)
-        return None
+                self._chord(modifier, key)
+            except Exception:
+                keyboard.release(modifier)
+                continue
+            time.sleep(0.4)
+            ink = self._box_ink(search_box)
+            if empty is None or ink is None:
+                self.log.info(f"ScSetRoute: pasted '{text}' with {name} (not checked).", server_only=True)
+                return previous
+            if ink - empty >= TEXT_ARRIVED_INK:
+                self.log.info(f"ScSetRoute: pasted '{text}' with {name}.", server_only=True)
+                return previous
+            self.log.warning(f"ScSetRoute: {name} left the search box empty.", server_only=True)
+        self._press_keys(text)
+        return previous
 
     def _press_keys(self, text: str) -> None:
         """Enter the text as real key presses, one key per character, like a
@@ -293,7 +346,7 @@ class ScSetRoute(Skill):
 
         self._click_at(positions["search_box"])
         time.sleep(click_pause)
-        previous_clipboard = self._enter_text(destination)
+        previous_clipboard = self._enter_text(destination, tuple(positions["search_box"]))
         time.sleep(self._number("results_pause", 1.5))
         self._debug_shot("1-after-paste")
         # Only now: put back too early, a slow game pastes the old text.
