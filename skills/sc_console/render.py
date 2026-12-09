@@ -42,7 +42,8 @@ def _ship(vehicle: dict, weapons: dict | None) -> list[str]:
     fuel = float(instruments.get("hydrogen_fuel", 0.0))
     rows = [
         ("Speed", f"{round(float(instruments.get('speed', 0.0)))} m/s", False),
-        ("Fuel", _percent(fuel), fuel < 0.25),
+        # Hydrogen only: the game's stream has a quantum fuel field but leaves it empty.
+        ("Hydrogen", _percent(fuel), fuel < 0.25),
         ("Boost", _percent(instruments.get("boost_reserves", 0.0)), bool(instruments.get("boost_critical"))),
     ]
     altitude = float(instruments.get("radar_altitude", NO_READING))
