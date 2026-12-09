@@ -1887,6 +1887,44 @@ commands:
       function_name: clear_service_steps
       parameters:
         macro: mission
+- name: Open Console
+  description: 'Console: show the ship and pilot panel.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Open console
+  - Open the console
+  - Show console
+  - Show the console
+  - Console on
+  - Bring up the console
+  - Bring up console
+  - Display console
+  - Open telemetry
+  - Show telemetry
+  - Ship status panel
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: open_console
+      parameters: {}
+- name: Close Console
+  description: 'Console: hide the ship and pilot panel.'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Close console
+  - Close the console
+  - Hide console
+  - Hide the console
+  - Console off
+  - Close telemetry
+  - Hide telemetry
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: close_console
+      parameters: {}
 created_with_version: 3.2.16
 description: 'Your ship''s board computer. Controls all ship systems and executes commands.
 
@@ -1904,6 +1942,7 @@ discoverable_skills:
 - ThinkingSound
 - ScSetRoute
 - ScServiceShip
+- ScConsole
 edge_tts:
   voice: en-US-JennyNeural
 inworld:

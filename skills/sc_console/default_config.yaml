@@ -1,0 +1,50 @@
+module: skills.sc_console.main
+name: ScConsole
+api_version: 3
+display_name: Star Citizen - Console
+author: personal build
+auto_activate: true
+discoverable_by_default: false
+platforms:
+  - windows
+  - darwin
+  - linux
+requires:
+  - hud_server
+  - sc_telemetry
+tags:
+  - Star Citizen
+  - Overlay
+description:
+  en: A compact ship and pilot console on the HUD, opened and closed by a fixed phrase. Shows speed, fuel, boost, what is powered off, warning lights, countermeasures, vitals and the last telemetry events. Reads Star Citizen's own telemetry; the AI is not involved.
+discovery_keywords:
+  - console
+  - telemetry
+  - ship status
+hint:
+  en: "Needs the HUD overlay and Star Citizen telemetry switched on in the settings. Say 'open console' and 'close console'."
+custom_properties:
+  - id: anchor
+    name: Screen corner
+    value: top_right
+    required: false
+    property_type: single_select
+    options:
+      - label: Top right
+        value: top_right
+      - label: Top left
+        value: top_left
+      - label: Bottom right
+        value: bottom_right
+      - label: Bottom left
+        value: bottom_left
+  - id: width
+    name: Width (pixels)
+    value: 380
+    required: true
+    property_type: number
+  - id: refresh_seconds
+    name: Refresh every (seconds)
+    value: 1.0
+    required: true
+    property_type: number

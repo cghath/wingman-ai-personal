@@ -150,7 +150,7 @@ star_citizen:
 sc_gamelog:
   enabled: true
 sc_telemetry:
-  enabled: false
+  enabled: true
 debug_mode: false
 streamer_mode: false
 show_token_count: false
