@@ -55,15 +55,39 @@ MAX_DESTINATION_CHARS = 60
 # "Route to X", "set a course for X", "plot a route to X", "navigate to X",
 # with or without the Wingman's name and "please" in front. Group 1 is X.
 ROUTE_REQUEST = re.compile(
-    r"^(?:(?:hey\s+)?computer[,.!\s]+)?(?:please\s+)?"
+    # Lead-in words people say before an order ("So route to...", "OK, now...").
+    r"^(?:(?:hey\s+)?computer[,.!\s]+)?(?:(?:so|ok|okay|now|and|then|well|alright|again|please)[,\s]+)*"
     r"(?:(?:set|plot|chart|make|give\s+me|get\s+me|i\s+need)\s+(?:a\s+|the\s+|me\s+a\s+)?(?:route|course|path)"
-    r"|route(?:\s+(?:me|us))?|navigate|set\s+course)"
-    r"\s+(?:to|for)\s+(?:the\s+)?(.+?)\s*(?:please)?[.!?]*$",
+    # "Rat to", "root to": how the speech model sometimes hears "route to".
+    r"|(?:route|rout|root|rat)(?:\s+(?:me|us))?|navigate|set\s+course)"
+    r"\s+(?:to|for)\s+(?:the\s+)?(.+?)\s*(?:please|now|again)?[.!?]*$",
     re.IGNORECASE,
 )
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def route_destination(transcript: str) -> str | None:
+    """The place a plain route order names, or None when the sentence is not
+    one (or names no place). The whole sentence is tried first, then its last
+    part: "Didn't work. Route to Orbituary." is still an order."""
+    text = " ".join(str(transcript).split())
+    for candidate in dict.fromkeys((text, SENTENCE_END.split(text)[-1])):
+        match = ROUTE_REQUEST.match(candidate)
+        if not match:
+            continue
+        destination = LEADING_ARTICLE.sub("", match.group(1).strip(" .,!?\"'"))
+        if destination and not VAGUE_DESTINATIONS.search(destination):
+            return destination
+        return None
+    return None
+
+
+# "A Checkmate": the speech model adds an article in front of a name.
+LEADING_ARTICLE = re.compile(r"^(?:a|an)\s+", re.IGNORECASE)
 # Not names: these need the AI (or a real name) to make sense of.
 VAGUE_DESTINATIONS = re.compile(
-    r"^(?:there|here|it|that|this|home|base|somewhere|anywhere)$|^(?:next|nearest|closest|my|our|a|an|any|some|where)\b"
+    r"^(?:there|here|it|that|this|home|base|somewhere|anywhere)$|^(?:next|nearest|closest|my|our|any|some|where)\b"
+    r"|^(?:station|planet|moon|gateway|jump\s+point|outpost|city|place|location|destination|system|refinery|shop|hangar)s?$"
     # The tracked mission has no name to search for (ScServiceShip's macro).
     r"|^(?:(?:current|active|tracked)\s+)?(?:mission|contract|objective)s?(?:\s+marker)?$",
     re.IGNORECASE,
@@ -229,11 +253,8 @@ class ScSetRoute(Skill):
         """Called by Core before the model sees a sentence. A plain route
         order is carried out here, every time it is said; the model, asked the
         same thing twice, answers "already set" and presses nothing."""
-        match = ROUTE_REQUEST.match(" ".join(str(transcript).split()))
-        if not match:
-            return None
-        destination = match.group(1).strip(" .,!?\"'")
-        if not destination or VAGUE_DESTINATIONS.search(destination):
+        destination = route_destination(transcript)
+        if destination is None:
             return None
         return await self._ask_or_go(destination)
 

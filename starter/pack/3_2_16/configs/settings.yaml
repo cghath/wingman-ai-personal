@@ -13,6 +13,8 @@ stt:
   - our obituary=Orbituary
   - Obituary=Orbituary
   - Check mate=Checkmate
+  - Rat to=Route to
+  - Root to=Route to
   presets:
   - star_citizen
   preset_overrides: {}

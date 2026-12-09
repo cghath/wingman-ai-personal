@@ -1903,6 +1903,14 @@ commands:
   - Open telemetry
   - Show telemetry
   - Ship status panel
+  - Turn on console
+  - Turn on the console
+  - Turn console on
+  - Console
+  - Console up
+  - Pull up the console
+  - Pull up console
+  - Give me the console
   actions:
   - skill_action:
       skill_name: ScConsole
@@ -1920,6 +1928,15 @@ commands:
   - Console off
   - Close telemetry
   - Hide telemetry
+  - Get rid of console
+  - Get rid of the console
+  - Remove console
+  - Remove the console
+  - Console away
+  - Shut the console
+  - Turn off console
+  - Turn off the console
+  - Turn console off
   actions:
   - skill_action:
       skill_name: ScConsole

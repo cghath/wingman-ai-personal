@@ -82,6 +82,40 @@ def _play_strokes(config: CommandKeyboardConfig) -> None:
         up()
 
 
+# Personal build: words people put around an order without meaning anything
+# by them. "So open console." is still "Open console".
+LEAD_IN_WORDS = frozenset(
+    {"so", "ok", "okay", "now", "and", "then", "well", "alright", "right", "please", "hey", "uh", "um"}
+)
+TRAILING_WORDS = frozenset({"please", "now", "again"})
+
+
+def instant_candidates(transcript: str, wingman_name: str) -> list[tuple[str, ...]]:
+    """The word sequences that may be an instant activation phrase, the most
+    literal first: the sentence as said, without the wingman's name, without
+    lead-in and trailing filler words, and the same for its last sentence
+    ("Didn't work. Open console."). A phrase is still matched whole."""
+    import re
+
+    def variants(text: str) -> list[tuple[str, ...]]:
+        words = words_of(text)
+        unnamed = list(without_name(words, wingman_name))
+        trimmed = list(unnamed)
+        while trimmed and trimmed[0] in LEAD_IN_WORDS:
+            trimmed.pop(0)
+        trimmed = list(without_name(trimmed, wingman_name))
+        while len(trimmed) > 1 and trimmed[-1] in TRAILING_WORDS:
+            trimmed.pop()
+        return [tuple(words), tuple(unnamed), tuple(trimmed)]
+
+    last_sentence = re.split(r"(?<=[.!?])\s+", transcript.strip())[-1]
+    found: list[tuple[str, ...]] = []
+    for candidate in variants(transcript) + variants(last_sentence):
+        if candidate and candidate not in found:
+            found.append(candidate)
+    return found
+
+
 class CommandExecutor:
     """Focused service for command lookup, instant activation, and action dispatch."""
 
@@ -165,11 +199,10 @@ class CommandExecutor:
             # Compared word by word: the speech model adds punctuation and
             # capitals, and with voice activation the sentence opens with the
             # wingman's name. Neither is part of the phrase.
-            words = words_of(transcript)
             phrase = next(
                 (
                     candidate
-                    for candidate in (tuple(words), tuple(without_name(words, self.wingman_name)))
+                    for candidate in instant_candidates(transcript, self.wingman_name)
                     if candidate in commands_by_phrase
                 ),
                 None,
