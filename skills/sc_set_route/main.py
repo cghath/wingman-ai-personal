@@ -191,22 +191,16 @@ class ScSetRoute(Skill):
         time.sleep(0.06)
         mouse.release()
 
-    def _select_existing_text(self) -> None:
-        """Ctrl+A in the search box, so what is entered next replaces what an
-        earlier search left there instead of being added to it."""
-        keyboard.press("ctrl")
-        time.sleep(0.05)
-        self._tap("a")
-        time.sleep(0.05)
-        keyboard.release("ctrl")
-        time.sleep(0.15)
-
     def _enter_text(self, text: str) -> str | None:
         """Paste the text from the clipboard (default) or type it letter by
         letter. Returns the text that was on the clipboard before, for the
         caller to put back once the game has had time to read the paste."""
-        method = str(self.retrieve_custom_property_value("entry_method", []) or "paste")
-        if method.strip().lower() == "paste" and Clipboard is not None:
+        method = str(self.retrieve_custom_property_value("entry_method", []) or "keys")
+        method = method.strip().lower()
+        if method == "keys":
+            self._press_keys(text)
+            return None
+        if method == "paste" and Clipboard is not None:
             previous = None
             try:
                 with Clipboard() as clipboard:
@@ -238,6 +232,24 @@ class ScSetRoute(Skill):
         keyboard.write(text, delay=delay, hold=delay)
         self.log.info(f"ScSetRoute: typed '{text}'.", server_only=True)
         return None
+
+    def _press_keys(self, text: str) -> None:
+        """Enter the text as real key presses, one key per character, like a
+        person typing. The starmap search does not care about capitals, so
+        everything is lower case and Shift is never needed."""
+        delay = self._number("typing_delay", 0.03)
+        names = {" ": "space"}
+        sent = []
+        for character in text.lower():
+            if not (character.isascii() and (character.isalnum() or character in " -'.")):
+                continue  # nothing a starmap name needs
+            try:
+                self._tap(names.get(character, character), hold=max(delay, 0.02))
+                sent.append(character)
+            except Exception:
+                continue  # a key this keyboard layout does not have
+            time.sleep(delay)
+        self.log.info(f"ScSetRoute: keyed in '{''.join(sent)}'.", server_only=True)
 
     def _restore_clipboard(self, previous: str | None) -> None:
         if previous is None or Clipboard is None:
@@ -281,7 +293,6 @@ class ScSetRoute(Skill):
 
         self._click_at(positions["search_box"])
         time.sleep(click_pause)
-        self._select_existing_text()
         previous_clipboard = self._enter_text(destination)
         time.sleep(self._number("results_pause", 1.5))
         self._debug_shot("1-after-paste")

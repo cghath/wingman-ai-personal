@@ -57,18 +57,20 @@ custom_properties:
     property_type: number
   - id: entry_method
     name: How the destination is entered
-    hint: "paste: copy it to the clipboard and press Ctrl+V (your previous clipboard text is put back). type: type it letter by letter."
-    value: paste
+    hint: "keys: press one key per letter, like typing by hand (the game takes this reliably). paste: copy it to the clipboard and press Ctrl+V (your previous clipboard text is put back). type: send the letters as text."
+    value: keys
     required: true
     property_type: single_select
     options:
+      - label: Key presses
+        value: keys
       - label: Paste (Ctrl+V)
         value: paste
       - label: Type letter by letter
         value: type
   - id: typing_delay
     name: Delay between typed letters (seconds)
-    hint: Only used when the destination is typed.
+    hint: Used for key presses and typing.
     value: 0.03
     required: true
     property_type: number
