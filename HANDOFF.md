@@ -23,9 +23,37 @@ It was built and tested on one PC: Windows 10, two NVIDIA cards, a 4K screen. No
 
 For the AI itself, one of three, chosen in the launcher:
 
-- **A local model.** A `.gguf` chat model that supports tool calling, on a card with roughly 6 GB of memory or more. The original setup uses Qwen3.5-4B (Q8_0, about 4.5 GB) with thinking switched off.
+- **A local model.** A `.gguf` chat model that supports tool calling, on a card with roughly 6 GB of memory or more. The exact model of the original setup is under "The local model that was used" below.
 - **An online service with their own API key.** OpenAI, OpenRouter, Google Gemini, Mistral, Groq, Cerebras, xAI or Perplexity, or any OpenAI-compatible address.
 - **No AI.** Fixed commands, routes, macros, console and timers only.
+
+## The local model that was used
+
+Everything in this build was tuned and tested against this one model. Another model may work, but the fixed phrases and prompts were shaped around how this one behaves.
+
+| | |
+|---|---|
+| Model | Qwen3.5-4B, GGUF format |
+| File | `Qwen3.5-4B-Q8_0.gguf` (Q8_0 quantisation) |
+| Size | 4,482,402,656 bytes, about 4.5 GB |
+| Source | The `lmstudio-community/Qwen3.5-4B-GGUF` collection, as LM Studio downloads it |
+| Runs on | An RTX 3060 with 12 GB, all layers on the card |
+| Context size | 16000 tokens in the launcher's Settings (32768 was used earlier and also fits) |
+| Port | 1240 |
+| Thinking | Off. With thinking on, replies were too slow for voice use |
+
+The launcher starts it with llama.cpp's `llama-server` (build b9488) and these options, which it sets itself:
+
+```
+-ngl 99 -c <context> --parallel 1 --jinja --reasoning off --host 127.0.0.1 --port <port>
+```
+
+Two things about getting the file:
+
+- **The launcher does not download it.** The simplest way to get the same file is LM Studio: search for "Qwen3.5-4B", pick the Q8_0 file from `lmstudio-community`, then point the launcher's "Model file" at it (LM Studio keeps it under `.lmstudio\models\lmstudio-community\Qwen3.5-4B-GGUF\` in the user's home folder). Ask before starting that download.
+- **With less card memory,** the same collection has `Qwen3.5-4B-Q4_K_M.gguf` (about 2.7 GB). The original PC uses that smaller file only as Wingman's helper model, not for conversation, so it is untested as the main model.
+
+Known behaviour of this model, which the build works around: in a longer conversation it sometimes answers "done" without calling a tool. That is why routes, ship commands, macros, timers and the console run on fixed phrases and never ask the model.
 
 ## Rules for you, the assistant
 
