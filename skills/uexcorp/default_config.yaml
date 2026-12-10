@@ -24,6 +24,10 @@ discovery_keywords:
   - profit
   - terminals
 discoverable_by_default: false
+# Personal build: always active. Left to be discovered, the small local model
+# answered price questions with "I have no access to market prices" instead
+# of looking for this skill.
+auto_activate: true
 prompt: |
   ### UEX (Star Citizen trade data)
   Live data from UEX: commodity prices and terminals, trade routes, locations, ships and items.
