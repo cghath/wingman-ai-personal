@@ -123,6 +123,7 @@ def test_a_wingman_gets_a_new_voice_and_only_known_ones(tmp_path, monkeypatch):
         (voices / file).write_bytes(b"")
     monkeypatch.setattr(launcher_config, "voices_dir", lambda: str(voices))
 
+    monkeypatch.setattr(launcher_config, "BUILTIN_VOICES", ("jane",))
     assert launcher_config.list_voices() == [{"name": "en-tom", "sample": True}, {"name": "jane", "sample": False}]
     assert launcher_config.list_wingmen(str(configs)) == [
         {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane"}

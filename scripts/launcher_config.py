@@ -44,6 +44,13 @@ CUSTOM = "custom"
 SECRETS_FILE = "secrets.yaml"
 
 
+# The voices the speech library ships (pocket_tts, its public voice set).
+# Wingman fetches a small file for one the first time a Wingman speaks in it.
+BUILTIN_VOICES = (
+    "alba", "anna", "azelma", "bill_boerst", "caro_davy", "charles", "cosette", "daan", "eponine",
+    "estelle", "eve", "fantine", "george", "giovanni", "jane", "javert", "jean", "juergen", "lola",
+    "marius", "mary", "michael", "paul", "peter_yearsley", "rafael", "stuart_bell", "vera",
+)  # fmt: skip
 VOICE_FILES = (".safetensors", ".wav", ".flac")
 SAMPLE_FILES = (".flac", ".wav")
 
@@ -53,15 +60,15 @@ def voices_dir() -> str:
 
 
 def list_voices() -> list[dict]:
-    """The voices in userdata/custom_voices: name, and whether a recording
-    to listen to lies next to it."""
+    """The voices in userdata/custom_voices and the library's own: name, and
+    whether a recording to listen to lies next to it."""
     folder = voices_dir()
-    names: dict[str, bool] = {}
+    names: dict[str, bool] = {name: False for name in BUILTIN_VOICES}
     for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         stem, extension = file.split(".", 1)[0], os.path.splitext(file)[1].lower()
         if extension in VOICE_FILES:
             names[stem] = names.get(stem, False) or extension in SAMPLE_FILES
-    return [{"name": name, "sample": sample} for name, sample in names.items()]
+    return [{"name": name, "sample": names[name]} for name in sorted(names)]
 
 
 def list_wingmen(configs: str) -> list[dict]:
