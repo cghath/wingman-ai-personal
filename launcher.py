@@ -746,18 +746,29 @@ def run_window() -> None:
                 chosen_voices[picked_file()] = voice_pick.get()
             test_button.configure(state="normal" if voice_pick.get() in with_sample else "disabled")
 
+        playing: list = []  # the sample that is playing, if any
+
+        def stop_sample(*_) -> None:
+            while playing:
+                process = playing.pop()
+                if process.poll() is None:
+                    process.terminate()
+
         def test_voice() -> None:
+            stop_sample()  # one voice at a time
             voice = voice_pick.get()
             if voice in with_sample and installed():
                 # In the background: the sample plays for a few seconds.
-                subprocess.Popen(
+                playing.append(subprocess.Popen(
                     [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"), "play-voice", "--voice", voice],
                     cwd=ROOT, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                )  # fmt: skip
+                ))  # fmt: skip
 
-        wingman_box.bind("<<ComboboxSelected>>", show_wingman_voice)
-        voice_box.bind("<<ComboboxSelected>>", show_test)
+        # Picking another voice or Wingman, or closing the page, ends the sample.
+        wingman_box.bind("<<ComboboxSelected>>", lambda event: (stop_sample(), show_wingman_voice()))
+        voice_box.bind("<<ComboboxSelected>>", lambda event: (stop_sample(), show_test()))
+        page.bind("<Destroy>", lambda event: stop_sample() if event.widget is page else None)
         test_button.configure(command=test_voice)
         show_wingman_voice()
         voice_note = "Test voice plays a sample of that voice. A voice without a sample can still be chosen."
