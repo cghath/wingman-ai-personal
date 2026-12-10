@@ -38,6 +38,22 @@ custom_properties:
         value: bottom_right
       - label: Bottom left
         value: bottom_left
+  - id: gauge_style
+    name: Gauges
+    hint: Dial draws a speedometer with a needle and two small needle gauges for hydrogen and boost. Bars shows plain bars.
+    value: dial
+    required: false
+    property_type: single_select
+    options:
+      - label: Dial (like a car)
+        value: dial
+      - label: Bars
+        value: bars
+  - id: max_speed
+    name: Top of the speedometer (m/s)
+    value: 1400
+    required: true
+    property_type: number
   - id: width
     name: Width (pixels)
     value: 380

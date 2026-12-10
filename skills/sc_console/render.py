@@ -87,27 +87,40 @@ def _ship(vehicle: dict, weapons: dict | None, motion: dict | None = None) -> li
         # In place of the gear state, so the panel does not jump when it starts.
         state = f"**BOOST {_CHEVRONS[frame % len(_CHEVRONS)]}**"
     lines = [f"**{name or 'Ship'}** \u00b7 {state}"]
-    rows = [("Speed", f"{round(float(instruments.get('speed', 0.0)))} m/s{_TREND.get(trend, '')}", trend != 0)]
     altitude = float(instruments.get("radar_altitude", NO_READING))
-    if abs(altitude) < NO_READING:
-        rows.append(("Altitude", _distance(altitude), False))
-    lines += _stats(rows)
-
     fuel = float(instruments.get("hydrogen_fuel", 0.0))
-    gauges = ["```bar", "max: 100", _gauge("Hydrogen", fuel, low=fuel < 0.25)]
-    # Quantum: the game's stream has the field but leaves it empty for now.
-    if instruments.get("quantum_fuel_sent"):
-        quantum = float(instruments.get("quantum_fuel", 0.0))
-        gauges.append(_gauge("Quantum", quantum, low=quantum < 0.25))
-    gauges.append(
-        _gauge(
-            "Boost",
-            instruments.get("boost_reserves", 0.0),
-            low=bool(instruments.get("boost_critical")),
-            flowing=frame if boosting else None,
+    quantum = float(instruments.get("quantum_fuel", 0.0)) if instruments.get("quantum_fuel_sent") else None
+    dial = motion.get("dial")
+    if dial:
+        # The instrument cluster (skills/sc_console/dial.py) shows speed,
+        # hydrogen and boost; what it has no needle for follows as text.
+        lines.append(f"![]({dial})")
+        extra = []
+        if abs(altitude) < NO_READING:
+            extra.append(f"Altitude {_distance(altitude)}")
+        if quantum is not None:
+            extra.append(f"Quantum {_percent(quantum)}")
+        if extra:
+            lines.append(" \u00b7 ".join(extra))
+    else:
+        rows = [("Speed", f"{round(float(instruments.get('speed', 0.0)))} m/s{_TREND.get(trend, '')}", trend != 0)]
+        if abs(altitude) < NO_READING:
+            rows.append(("Altitude", _distance(altitude), False))
+        lines += _stats(rows)
+
+        gauges = ["```bar", "max: 100", _gauge("Hydrogen", fuel, low=fuel < 0.25)]
+        # Quantum: the game's stream has the field but leaves it empty for now.
+        if quantum is not None:
+            gauges.append(_gauge("Quantum", quantum, low=quantum < 0.25))
+        gauges.append(
+            _gauge(
+                "Boost",
+                instruments.get("boost_reserves", 0.0),
+                low=bool(instruments.get("boost_critical")),
+                flowing=frame if boosting else None,
+            )
         )
-    )
-    lines.append("\n".join(gauges + ["```"]))
+        lines.append("\n".join(gauges + ["```"]))
 
     power = vehicle.get("power", {})
     off = [label for key, label in POWER_NAMES if not power.get(key, False)]
@@ -150,7 +163,8 @@ def render(
     """The console panel as HUD Markdown. `state` is sc_telemetry's state (None
     while nothing comes), `log_state` the game log's, `events` the newest
     telemetry events first, `waiting` what to show without telemetry, `motion`
-    the speed trend (-2 to 2) and a frame number for the boost animation."""
+    the speed trend (-2 to 2), a frame number for the boost animation and,
+    as `dial`, the instrument cluster image that replaces the bars."""
     lines: list[str] = []
     place = " · ".join(
         str(value) for value in ((log_state or {}).get("location_name"), (log_state or {}).get("system")) if value

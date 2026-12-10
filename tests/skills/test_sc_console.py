@@ -90,3 +90,23 @@ def test_other_sentences_are_not_timer_orders():
     for sentence in ("Set a timer", "Route to Pyro V", "Remind me in ten minutes to eat", "What timers are running?"):
         assert parse_set(sentence) is None
     assert parse_cancel("Cancel the route") is None
+
+
+def test_the_dial_replaces_the_bars_and_keeps_what_it_has_no_needle_for():
+    state = next(s for s in _states() if s["vehicle"])
+    state["vehicle"]["instruments"].update(quantum_fuel=0.5, quantum_fuel_sent=True, radar_altitude=1200.0)
+    text = render(state, motion={"trend": 0, "frame": 1, "dial": "data:image/png;base64,AAAA"})
+
+    assert "![](data:image/png;base64,AAAA)" in text
+    assert "```bar" not in text and "Speed |" not in text
+    assert "Altitude 1.2 km · Quantum 50%" in text
+
+
+def test_the_needle_moves_with_the_speed():
+    from skills.sc_console.dial import cluster
+
+    slow, fast = cluster(speed=100, max_speed=1400), cluster(speed=1300, max_speed=1400)
+    assert slow.size == fast.size == (348, 196)
+    assert slow.tobytes() != fast.tobytes()
+    # Beyond the top of the scale the needle stays at the end stop; the number still counts.
+    assert cluster(speed=9000, max_speed=1400).size == (348, 196)

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING
 
 from api.enums import SpeechPriority
 from api.interface import SettingsConfig, SkillConfig
+from skills.sc_console.dial import cluster_uri
 from skills.sc_console.render import BOOST_COLOR, render, speed_trend
 from skills.sc_console.timers import parse_cancel, parse_set, spoken_duration
 from skills.skill_base import Skill, command_action
@@ -92,12 +93,17 @@ class ScConsole(Skill):
             else:
                 self._speeds = []
             boosting = bool(instruments.get("boost_engaged"))
+            trend = speed_trend(self._speeds)
             text = render(
                 state,
                 log_state,
                 self.wingman.sc_telemetry.recent(3),
                 self._waiting_text() if state is None else "",
-                motion={"trend": speed_trend(self._speeds), "frame": self._frame},
+                motion={
+                    "trend": trend,
+                    "frame": self._frame,
+                    "dial": self._dial(instruments, trend, boosting) if instruments else None,
+                },
             )
         except Exception as e:
             self.log.error(f"ScConsole: could not build the panel: {e}", server_only=True)
@@ -107,6 +113,28 @@ class ScConsole(Skill):
             PANEL_TITLE, text, color=BOOST_COLOR if boosting else None
         ):
             self._shown = shown
+
+    def _dial(self, instruments: dict, trend: int, boosting: bool) -> str | None:
+        """The instrument cluster as an image, or None to fall back to bars."""
+        if str(self.retrieve_custom_property_value("gauge_style", []) or "dial") != "dial":
+            return None
+        try:
+            style = getattr(self.wingman.hud.profile, "style", None)
+            return cluster_uri(
+                speed=round(float(instruments.get("speed", 0.0))),
+                max_speed=self._number("max_speed", 1400, 100, 100000),
+                trend=trend,
+                fuel=round(float(instruments.get("hydrogen_fuel", 0.0)), 2),
+                boost=round(float(instruments.get("boost_reserves", 0.0)), 2),
+                boosting=boosting,
+                boost_low=bool(instruments.get("boost_critical")),
+                frame=self._frame,
+                text_color=getattr(style, "text_color", None),
+                accent_color=getattr(style, "accent_color", None),
+            )
+        except Exception as e:
+            self.log.warning(f"ScConsole: no dial ({e}), showing bars.", server_only=True)
+            return None
 
     def _close(self) -> None:
         if self._subscription is not None:
