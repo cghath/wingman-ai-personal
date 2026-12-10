@@ -61,6 +61,9 @@ DEFAULT_SETTINGS = {
     "use_local_model": True,
     # No language model at all: Wingman only takes its fixed commands.
     "no_ai": False,
+    # Voices chosen while Wingman was running, written to its files before
+    # the next start: Wingman file -> voice.
+    "pending_voices": {},
     "model_path": "",
     "port": 1240,
     "context": 32768,
@@ -469,6 +472,12 @@ def run_window() -> None:
             sync_config(port=settings["port"])
             start_model_if_ready()
         if not core.running() and not state["core_up"]:
+            pending = settings.get("pending_voices") or {}
+            if pending:
+                for file, voice in pending.items():
+                    config_tool("set-voice", "--wingman", str(file), "--voice", str(voice))
+                settings["pending_voices"] = {}
+                save_settings(settings)
             say("Starting Wingman...")
             core.start([VENV_PYTHON, "main.py"], process_environment(settings))
 
@@ -720,6 +729,9 @@ def run_window() -> None:
         voice_names = [entry["name"] for entry in stored.get("voices") or []]
         with_sample = {entry["name"] for entry in stored.get("voices") or [] if entry.get("sample")}
         chosen_voices = {wingman["file"]: wingman["voice"] for wingman in wingmen}
+        chosen_voices.update({
+            file: voice for file, voice in (settings.get("pending_voices") or {}).items() if file in chosen_voices
+        })  # fmt: skip
         wingman_pick = tk.StringVar(value=next(
             (w["name"] for w in wingmen if w["file"].endswith("Computer.yaml")), wingmen[0]["name"] if wingmen else ""
         ))  # fmt: skip
@@ -746,23 +758,39 @@ def run_window() -> None:
         def show_test(*_):
             if picked_file():
                 chosen_voices[picked_file()] = voice_pick.get()
-            test_button.configure(state="normal" if voice_pick.get() in with_sample else "disabled")
+            testable = bool(voice_pick.get()) and (state["core_up"] or voice_pick.get() in with_sample)
+            test_button.configure(state="normal" if testable else "disabled")
 
         playing: list = []  # the sample that is playing, if any
 
         def stop_sample(*_) -> None:
+            was_speaking = False
             while playing:
                 process = playing.pop()
                 if process.poll() is None:
                     process.terminate()
+                    was_speaking = True
+            if was_speaking and state["core_up"]:
+                # A line Wingman itself is speaking goes on after its request ends: stop that too.
+                def hush() -> None:
+                    try:
+                        request = urllib.request.Request(CORE_URL + "/stop-playback", method="POST")
+                        urllib.request.urlopen(request, timeout=3).close()
+                    except Exception:
+                        pass
+
+                threading.Thread(target=hush, daemon=True).start()
 
         def test_voice() -> None:
             stop_sample()  # one voice at a time
             voice = voice_pick.get()
-            if voice in with_sample and installed():
-                # In the background: the sample plays for a few seconds.
+            # With Wingman running it speaks a line in the voice itself, which
+            # works for every voice. Without it, a sample recording plays.
+            action = "speak-voice" if state["core_up"] else "play-voice"
+            if voice and installed() and (state["core_up"] or voice in with_sample):
+                # In the background: it plays for a few seconds.
                 playing.append(subprocess.Popen(
-                    [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"), "play-voice", "--voice", voice],
+                    [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"), action, "--voice", voice],
                     cwd=ROOT, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 ))  # fmt: skip
@@ -784,14 +812,17 @@ def run_window() -> None:
 
         watch_sample()
         show_wingman_voice()
-        voice_note = "Test voice plays a sample of that voice. A voice without a sample can still be chosen."
+        voice_note = (
+            "With Wingman running, Test voice has it speak a line in that voice. "
+            "Without it, only voices with a sample recording can be tested."
+        )
         if stored.get("missing") or not wingmen:
             voice_note = "Available after Wingman has been started once."
         elif running:
-            voice_note = "Stop Wingman to change a voice. Test voice works anyway."
-        if stored.get("missing") or running or not wingmen:
-            wingman_box.configure(state="disabled" if not wingmen else "readonly")
-            voice_box.configure(state="disabled" if (running or not wingmen) else "readonly")
+            voice_note = "Test voice speaks a line in the chosen voice. To keep a new voice, stop Wingman first, then save."
+        if not wingmen:
+            wingman_box.configure(state="disabled")
+            voice_box.configure(state="disabled")
         row(7, "Voice", voice_frame, note=voice_note)
         frame.columnconfigure(1, weight=1)
 
@@ -834,12 +865,19 @@ def run_window() -> None:
                 context=new_context,
                 gpu=next(uuid for uuid, label in cards if label == card.get()),
             )
+            changed_voices = {
+                wingman["file"]: chosen_voices.get(wingman["file"], "")
+                for wingman in wingmen
+                if chosen_voices.get(wingman["file"], "") not in ("", wingman["voice"])
+            }
+            if changed_voices and running:
+                # Wingman owns its files while it runs: keep the choice for its next start.
+                settings["pending_voices"] = {**settings.get("pending_voices", {}), **changed_voices}
+                say("New voice saved. It takes effect after Restart Wingman.")
             save_settings(settings)
             if not stored.get("missing") and not running:
-                for wingman in wingmen:
-                    voice = chosen_voices.get(wingman["file"], "")
-                    if voice and voice != wingman["voice"]:
-                        config_tool("set-voice", "--wingman", wingman["file"], "--voice", voice)
+                for file, voice in changed_voices.items():
+                    config_tool("set-voice", "--wingman", file, "--voice", voice)
                 sync_config(game_path=game_path.get().strip())
                 if chosen == "local":
                     sync_config(port=new_port)

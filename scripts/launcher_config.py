@@ -119,6 +119,38 @@ def play_voice(voice: str) -> bool:
     return False
 
 
+CORE_URL = "http://127.0.0.1:49111"
+TEST_LINE = "Voice check. All systems are online and ready for launch."
+
+
+def speak_voice(configs: str, voice: str, text: str = TEST_LINE) -> bool:
+    """Has the running Wingman say a line in this voice, with its real speech
+    engine: what the voice will sound like in use. Works for every voice,
+    also those without a sample recording. Returns when it has been said."""
+    import urllib.parse
+    import urllib.request
+
+    if voice not in {entry["name"] for entry in list_voices()}:
+        return False
+    speed = (_load(os.path.join(configs, "defaults.yaml")).get("pocket_tts") or {}).get("speed") or 1.0
+    body = {
+        "config": {"voice": voice, "speed": float(speed), "output_streaming": True},
+        "sound_config": {"play_beep": False, "play_beep_apollo": False, "effects": [], "volume": 1.0},
+    }
+    request = urllib.request.Request(
+        f"{CORE_URL}/voices/preview/pocket-tts?" + urllib.parse.urlencode({"text": text}),
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return response.status == 200
+    except Exception as error:
+        sys.stderr.write(f"Voice test failed: {error}\n")
+        return False
+
+
 def _is_local(endpoint: str) -> bool:
     return "://127.0.0.1" in endpoint or "://localhost" in endpoint
 
@@ -229,7 +261,7 @@ def get_runner(configs: str, backend: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "play-voice", "get-runner"])
+    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "play-voice", "speak-voice", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
     parser.add_argument("--service")
@@ -249,6 +281,8 @@ def main() -> int:
         return 0 if ok else 1
     if args.action == "play-voice":
         return 0 if play_voice(args.voice) else 1
+    if args.action == "speak-voice":
+        return 0 if speak_voice(configs, args.voice) else 1
     if args.action == "set-voice":
         try:
             set_voice(configs, args.wingman, args.voice)
