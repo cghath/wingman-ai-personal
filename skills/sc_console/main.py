@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 from api.enums import SpeechPriority
 from api.interface import SettingsConfig, SkillConfig
-from skills.sc_console.render import render
+from skills.sc_console.render import BOOST_COLOR, render, speed_trend
 from skills.sc_console.timers import parse_cancel, parse_set, spoken_duration
 from skills.skill_base import Skill, command_action
 
@@ -54,6 +54,8 @@ class ScConsole(Skill):
         self._group = None
         self._subscription = None
         self._shown = ""
+        self._speeds: list[tuple[float, float]] = []  # (time, speed) of the last second
+        self._frame = 0
         self._timers: list[dict] = []  # {"name": str, "end": unix time}
         self._active = False
 
@@ -81,17 +83,30 @@ class ScConsole(Skill):
             return
         try:
             log_state = self.wingman.sc_gamelog.state() if self.wingman.sc_gamelog.available else None
+            instruments = ((state or {}).get("vehicle") or {}).get("instruments") or {}
+            now = time.time()
+            self._frame += 1
+            if instruments:
+                self._speeds = [s for s in self._speeds if now - s[0] <= 1.2]
+                self._speeds.append((now, float(instruments.get("speed", 0.0))))
+            else:
+                self._speeds = []
+            boosting = bool(instruments.get("boost_engaged"))
             text = render(
                 state,
                 log_state,
                 self.wingman.sc_telemetry.recent(3),
                 self._waiting_text() if state is None else "",
+                motion={"trend": speed_trend(self._speeds), "frame": self._frame},
             )
         except Exception as e:
             self.log.error(f"ScConsole: could not build the panel: {e}", server_only=True)
             return
-        if text != self._shown and await self._group.add_info(PANEL_TITLE, text):
-            self._shown = text
+        shown = (text, boosting)
+        if shown != self._shown and await self._group.add_info(
+            PANEL_TITLE, text, color=BOOST_COLOR if boosting else None
+        ):
+            self._shown = shown
 
     def _close(self) -> None:
         if self._subscription is not None:
@@ -122,7 +137,7 @@ class ScConsole(Skill):
         for timer in list(self._timers):
             await self._show_timer(timer)
         self._subscription = self.wingman.sc_telemetry.on_state(
-            self._draw, interval=self._number("refresh_seconds", 1.0, 0.2, 10.0)
+            self._draw, interval=self._number("refresh_seconds", 0.25, 0.2, 10.0)
         )
         if not self.wingman.sc_telemetry.live:
             return "Console open. " + self._waiting_text()

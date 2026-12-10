@@ -30,7 +30,8 @@ def test_console_says_why_nothing_comes_and_lists_events():
     event = SimpleNamespace(text="The shields are down.", time=100.0)
     text = render(None, None, [event], waiting="Waiting for Star Citizen.", now=130.0)
 
-    assert text.splitlines() == ["Waiting for Star Citizen.", "- 30s ago: The shields are down."]
+    # An empty line between blocks: the HUD runs adjacent lines into one paragraph.
+    assert text.splitlines() == ["Waiting for Star Citizen.", "", "- 30s ago: The shields are down."]
 
 
 def test_quantum_fuel_appears_only_once_the_game_sends_it():
@@ -38,7 +39,36 @@ def test_quantum_fuel_appears_only_once_the_game_sends_it():
     assert "Quantum" not in render(state)
 
     state["vehicle"]["instruments"].update(quantum_fuel=0.5, quantum_fuel_sent=True)
-    assert "Quantum | 50%" in render(state)
+    assert "Quantum | 50 accent" in render(state)
+
+
+def test_fuel_is_a_gauge_and_low_fuel_says_so():
+    state = next(s for s in _states() if s["vehicle"])
+    state["vehicle"]["instruments"]["hydrogen_fuel"] = 0.9
+    assert "Hydrogen | 90 accent" in render(state)
+    state["vehicle"]["instruments"]["hydrogen_fuel"] = 0.12
+    assert "Hydrogen LOW | 12 text" in render(state)
+
+
+def test_boosting_moves_from_frame_to_frame():
+    state = next(s for s in _states() if s["vehicle"])
+    state["vehicle"]["instruments"].update(boost_engaged=True, boost_reserves=0.6)
+    frames = [render(state, motion={"trend": 0, "frame": frame}) for frame in (1, 2)]
+    assert all("**BOOST" in frame for frame in frames)
+    assert frames[0] != frames[1]
+
+    state["vehicle"]["instruments"]["boost_engaged"] = False
+    assert "BOOST" not in render(state, motion={"trend": 0, "frame": 1})
+
+
+def test_speed_trend_follows_the_change_of_the_last_second():
+    from skills.sc_console.render import speed_trend
+
+    assert speed_trend([(0.0, 100.0), (1.0, 101.0)]) == 0
+    assert speed_trend([(0.0, 100.0), (1.0, 110.0)]) == 1
+    assert speed_trend([(0.0, 100.0), (1.0, 200.0)]) == 2
+    assert speed_trend([(0.0, 200.0), (1.0, 180.0)]) == -1
+    assert speed_trend([(0.0, 200.0), (1.0, 20.0)]) == -2
 
 
 def test_spoken_timer_orders_are_understood():

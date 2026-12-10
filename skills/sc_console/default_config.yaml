@@ -45,6 +45,7 @@ custom_properties:
     property_type: number
   - id: refresh_seconds
     name: Refresh every (seconds)
-    value: 1.0
+    hint: A quarter of a second keeps the speed arrows and the boost animation smooth. Raise it for a calmer panel.
+    value: 0.25
     required: true
     property_type: number
