@@ -106,7 +106,7 @@ def test_the_needle_moves_with_the_speed():
     from skills.sc_console.dial import cluster
 
     slow, fast = cluster(speed=100, max_speed=1400), cluster(speed=1300, max_speed=1400)
-    assert slow.size == fast.size == (348, 196)
+    assert slow.size == fast.size == (348, 146)
     assert slow.tobytes() != fast.tobytes()
     # Beyond the top of the scale the needle stays at the end stop; the number still counts.
-    assert cluster(speed=9000, max_speed=1400).size == (348, 196)
+    assert cluster(speed=9000, max_speed=1400).size == (348, 146)
