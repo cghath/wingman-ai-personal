@@ -105,3 +105,32 @@ def test_going_back_to_the_local_model_points_core_at_it_again(tmp_path):
     values = launcher_config.get_values(configs)
     assert values["service"] == "local" and values["endpoint"] == "http://127.0.0.1:1300/v1"
     assert values["models"]["custom"] == ""
+
+
+def test_a_wingman_gets_a_new_voice_and_only_known_ones(tmp_path, monkeypatch):
+    import pytest
+    import yaml
+
+    from scripts import launcher_config
+
+    configs = tmp_path / "configs"
+    (configs / "Star Citizen").mkdir(parents=True)
+    wingman = configs / "Star Citizen" / "Computer.yaml"
+    wingman.write_text(yaml.safe_dump({"name": "Computer", "pocket_tts": {"voice": "jane"}}), encoding="utf-8")
+    voices = tmp_path / "voices"
+    voices.mkdir()
+    for file in ("jane.model.safetensors", "en-tom.model.safetensors", "en-tom.flac"):
+        (voices / file).write_bytes(b"")
+    monkeypatch.setattr(launcher_config, "voices_dir", lambda: str(voices))
+
+    assert launcher_config.list_voices() == [{"name": "en-tom", "sample": True}, {"name": "jane", "sample": False}]
+    assert launcher_config.list_wingmen(str(configs)) == [
+        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane"}
+    ]
+
+    launcher_config.set_voice(str(configs), "Star Citizen/Computer.yaml", "en-tom")
+    assert yaml.safe_load(wingman.read_text(encoding="utf-8"))["pocket_tts"]["voice"] == "en-tom"
+    with pytest.raises(ValueError):
+        launcher_config.set_voice(str(configs), "Star Citizen/Computer.yaml", "no-such-voice")
+    with pytest.raises(ValueError):
+        launcher_config.set_voice(str(configs), "../secrets.yaml", "en-tom")

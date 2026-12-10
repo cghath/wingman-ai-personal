@@ -714,6 +714,61 @@ def run_window() -> None:
             game_entry.configure(state="disabled")
             game_button.configure(state="disabled")
         row(6, "Star Citizen folder", game_entry, game_button, game_note)
+
+        # Voices: one per Wingman. Choices are collected here and written on Save.
+        wingmen = list(stored.get("wingmen") or [])
+        voice_names = [entry["name"] for entry in stored.get("voices") or []]
+        with_sample = {entry["name"] for entry in stored.get("voices") or [] if entry.get("sample")}
+        chosen_voices = {wingman["file"]: wingman["voice"] for wingman in wingmen}
+        wingman_pick = tk.StringVar(value=next(
+            (w["name"] for w in wingmen if w["file"].endswith("Computer.yaml")), wingmen[0]["name"] if wingmen else ""
+        ))  # fmt: skip
+        voice_pick = tk.StringVar()
+        voice_frame = ttk.Frame(frame)
+        wingman_box = ttk.Combobox(voice_frame, textvariable=wingman_pick, state="readonly", width=24,
+                                   values=[w["name"] for w in wingmen])  # fmt: skip
+        voice_box = ttk.Combobox(voice_frame, textvariable=voice_pick, state="readonly", width=18, values=voice_names)
+        test_button = ttk.Button(voice_frame, text="Test voice")
+        wingman_box.pack(side="left")
+        ttk.Label(voice_frame, text="speaks as").pack(side="left", padx=6)
+        voice_box.pack(side="left")
+        test_button.pack(side="left", padx=6)
+
+        def picked_file() -> str:
+            return next((w["file"] for w in wingmen if w["name"] == wingman_pick.get()), "")
+
+        def show_wingman_voice(*_):
+            voice_pick.set(chosen_voices.get(picked_file(), ""))
+            show_test()
+
+        def show_test(*_):
+            if picked_file():
+                chosen_voices[picked_file()] = voice_pick.get()
+            test_button.configure(state="normal" if voice_pick.get() in with_sample else "disabled")
+
+        def test_voice() -> None:
+            voice = voice_pick.get()
+            if voice in with_sample and installed():
+                # In the background: the sample plays for a few seconds.
+                subprocess.Popen(
+                    [VENV_PYTHON, os.path.join(ROOT, "scripts", "launcher_config.py"), "play-voice", "--voice", voice],
+                    cwd=ROOT, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )  # fmt: skip
+
+        wingman_box.bind("<<ComboboxSelected>>", show_wingman_voice)
+        voice_box.bind("<<ComboboxSelected>>", show_test)
+        test_button.configure(command=test_voice)
+        show_wingman_voice()
+        voice_note = "Test voice plays a sample of that voice. A voice without a sample can still be chosen."
+        if stored.get("missing") or not wingmen:
+            voice_note = "Available after Wingman has been started once."
+        elif running:
+            voice_note = "Stop Wingman to change a voice. Test voice works anyway."
+        if stored.get("missing") or running or not wingmen:
+            wingman_box.configure(state="disabled" if not wingmen else "readonly")
+            voice_box.configure(state="disabled" if (running or not wingmen) else "readonly")
+        row(7, "Voice", voice_frame, note=voice_note)
         frame.columnconfigure(1, weight=1)
 
         def save() -> None:
@@ -757,6 +812,10 @@ def run_window() -> None:
             )
             save_settings(settings)
             if not stored.get("missing") and not running:
+                for wingman in wingmen:
+                    voice = chosen_voices.get(wingman["file"], "")
+                    if voice and voice != wingman["voice"]:
+                        config_tool("set-voice", "--wingman", wingman["file"], "--voice", voice)
                 sync_config(game_path=game_path.get().strip())
                 if chosen == "local":
                     sync_config(port=new_port)

@@ -44,6 +44,74 @@ CUSTOM = "custom"
 SECRETS_FILE = "secrets.yaml"
 
 
+VOICE_FILES = (".safetensors", ".wav", ".flac")
+SAMPLE_FILES = (".flac", ".wav")
+
+
+def voices_dir() -> str:
+    return os.path.join(ROOT, "userdata", "custom_voices")
+
+
+def list_voices() -> list[dict]:
+    """The voices in userdata/custom_voices: name, and whether a recording
+    to listen to lies next to it."""
+    folder = voices_dir()
+    names: dict[str, bool] = {}
+    for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        stem, extension = file.split(".", 1)[0], os.path.splitext(file)[1].lower()
+        if extension in VOICE_FILES:
+            names[stem] = names.get(stem, False) or extension in SAMPLE_FILES
+    return [{"name": name, "sample": sample} for name, sample in names.items()]
+
+
+def list_wingmen(configs: str) -> list[dict]:
+    """Every Wingman file with the voice it speaks in (Pocket TTS)."""
+    wingmen = []
+    for folder in sorted(os.listdir(configs)):
+        path = os.path.join(configs, folder)
+        if not os.path.isdir(path):
+            continue
+        for file in sorted(os.listdir(path)):
+            if not file.endswith(".yaml"):
+                continue
+            data = _load(os.path.join(path, file))
+            wingmen.append({
+                "file": f"{folder}/{file}",
+                "name": f"{data.get('name') or file[:-5]} ({folder})",
+                "voice": (data.get("pocket_tts") or {}).get("voice") or "",
+            })  # fmt: skip
+    return wingmen
+
+
+def set_voice(configs: str, wingman_file: str, voice: str) -> None:
+    known = {wingman["file"] for wingman in list_wingmen(configs)}
+    if wingman_file not in known:
+        raise ValueError("unknown Wingman")
+    if voice not in {entry["name"] for entry in list_voices()}:
+        raise ValueError("unknown voice")
+    path = os.path.join(configs, *wingman_file.split("/"))
+    data = _load(path)
+    data.setdefault("pocket_tts", {})["voice"] = voice
+    _save(path, data)
+
+
+def play_voice(voice: str) -> bool:
+    """Plays the voice's sample recording on the default speakers."""
+    if voice not in {entry["name"] for entry in list_voices() if entry["sample"]}:
+        return False
+    import sounddevice
+    import soundfile
+
+    for extension in SAMPLE_FILES:
+        matches = [f for f in os.listdir(voices_dir()) if f.split(".", 1)[0] == voice and f.lower().endswith(extension)]
+        if matches:
+            audio, rate = soundfile.read(os.path.join(voices_dir(), matches[0]), dtype="float32")
+            sounddevice.play(audio[: int(rate * 12)], rate)  # the first twelve seconds are enough
+            sounddevice.wait()
+            return True
+    return False
+
+
 def _is_local(endpoint: str) -> bool:
     return "://127.0.0.1" in endpoint or "://localhost" in endpoint
 
@@ -73,6 +141,8 @@ def get_values(configs: str) -> dict:
         "service": service,
         "models": models,
         "keys_saved": saved,
+        "wingmen": list_wingmen(configs),
+        "voices": list_voices(),
     }
 
 
@@ -152,12 +222,14 @@ def get_runner(configs: str, backend: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set", "set-service", "get-runner"])
+    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "play-voice", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
     parser.add_argument("--service")
     parser.add_argument("--model", default="")
     parser.add_argument("--endpoint", default="")
+    parser.add_argument("--wingman", default="")
+    parser.add_argument("--voice", default="")
     parser.add_argument("--backend", choices=["cuda", "vulkan", "cpu"], default="vulkan")
     args = parser.parse_args()
     configs = config_dir()
@@ -168,6 +240,14 @@ def main() -> int:
         ok = get_runner(configs, args.backend)
         sys.stdout.write("Model runner ready.\n" if ok else "Model runner download failed.\n")
         return 0 if ok else 1
+    if args.action == "play-voice":
+        return 0 if play_voice(args.voice) else 1
+    if args.action == "set-voice":
+        try:
+            set_voice(configs, args.wingman, args.voice)
+        except ValueError as error:
+            sys.stdout.write(json.dumps({"error": str(error)}))
+            return 0
     if args.action == "set-service":
         # The key comes on standard input, never as an argument: arguments
         # of a running program can be read by other programs.
