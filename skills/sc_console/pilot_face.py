@@ -192,6 +192,36 @@ def custom_face(folder: str | None, boost: float, boosting: bool, frame: int, he
     if key not in _face_cache:
         picture = Image.open(files[(row, column)]).convert("RGBA")
         width = max(1, round(picture.width * height / picture.height))
-        # Nearest neighbour keeps pixel art crisp when it is enlarged.
-        _face_cache[key] = picture.resize((width, height), Image.NEAREST if height >= picture.height else Image.LANCZOS)
+        # Tiny pixel art is rounded off before it is enlarged, so it does not turn into big squares.
+        while picture.height * 2 <= height:
+            picture = _scale2x(picture)
+        _face_cache[key] = picture.resize((width, height), Image.LANCZOS)
     return _face_cache[key]
+
+
+def _scale2x(picture):
+    """Doubles a picture the way pixel-art scalers do (Scale2x/EPX): a pixel's
+    corner takes a neighbour's colour where two neighbours agree, which turns
+    staircases into diagonals instead of bigger squares."""
+    import numpy as np
+    from PIL import Image
+
+    p = np.asarray(picture.convert("RGBA"))
+    padded = np.pad(p, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    up, down = padded[:-2, 1:-1], padded[2:, 1:-1]
+    left, right = padded[1:-1, :-2], padded[1:-1, 2:]
+
+    def same(a, b):
+        return (a == b).all(axis=-1)
+
+    out = np.repeat(np.repeat(p, 2, axis=0), 2, axis=1)
+    corners = (
+        (0, 0, same(left, up) & ~same(left, down) & ~same(up, right), up),
+        (0, 1, same(up, right) & ~same(up, left) & ~same(right, down), right),
+        (1, 0, same(down, left) & ~same(down, right) & ~same(left, up), left),
+        (1, 1, same(right, down) & ~same(right, up) & ~same(down, left), down),
+    )
+    for dy, dx, mask, source in corners:
+        view = out[dy::2, dx::2]
+        view[mask] = source[mask]
+    return Image.fromarray(out, "RGBA")
