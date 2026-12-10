@@ -49,6 +49,19 @@ custom_properties:
         value: dial
       - label: Bars
         value: bars
+  - id: boost_face
+    name: Face on the boost dial
+    hint: "A face that looks worse the less boost is left. Own pictures: files named face_<row>_<column>.png in generated_files/ScConsole/faces (row 0 is the healthiest; nothing shows while the folder is empty). Drawn: the built-in cartoon pilot."
+    value: own
+    required: false
+    property_type: single_select
+    options:
+      - label: Own pictures
+        value: own
+      - label: Drawn pilot
+        value: drawn
+      - label: None
+        value: none
   - id: max_speed
     name: Top of the speedometer (m/s)
     value: 1400

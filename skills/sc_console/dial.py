@@ -11,6 +11,8 @@ import io
 import math
 import random
 
+from skills.sc_console.pilot_face import custom_face, draw_pilot, mood_for
+
 SIZE = (348, 146)
 SCALE = 3  # drawn larger and shrunk, for smooth edges
 RADIUS = 47
@@ -120,10 +122,13 @@ def _scale_text(draw, center, radius: float, marks: dict[float, str], muted) -> 
 
 
 def _gauge(draw, center, fraction: float, color, text, muted, label, ticks: int, major_every: int,
-           marks: dict[float, str], red_from: float | None = None, red_to: float | None = None) -> None:  # fmt: skip
+           marks: dict[float, str], red_from: float | None = None, red_to: float | None = None,
+           background=None) -> None:  # fmt: skip
     radius = RADIUS * SCALE
     fraction = max(0.0, min(1.0, float(fraction)))
     _face(draw, center, radius, text)
+    if background is not None:
+        background()  # a picture on the dial's face, under the scale and the needle
     _arc(draw, center, radius, START, START + SWEEP, _shade(text, 0.26), 3)
     if red_from is not None:
         _arc(draw, center, radius, _angle(red_from), _angle(red_to), _shade(RED, 0.55), 3)
@@ -177,6 +182,8 @@ def cluster(
     boosting: bool = False,
     boost_low: bool = False,
     frame: int = 0,
+    pilot_face: bool = False,  # the drawn pilot on the boost dial
+    faces_dir: str | None = None,  # or the user's own pictures (see pilot_face.custom_face)
     text_color: str | None = None,
     accent_color: str | None = None,
 ):
@@ -215,7 +222,17 @@ def cluster(
     boost_color = BOOST if (boosting or burning) else accent
     if boosting and frame % 2:
         boost_color = _shade(boost_color, 0.8)  # a pulse, frame by frame
-    _gauge(draw, centers[2], boost, boost_color, text, muted, label, 10, 5, {}, 0.0, FIRE_ZONE)
+    picture = custom_face(faces_dir, boost, boosting, frame, 44 * SCALE)
+
+    def pilot() -> None:
+        head = (centers[2][0], centers[2][1] - 9 * SCALE)
+        if picture is not None:  # the user's own pictures come first
+            image.alpha_composite(picture, (int(head[0] - picture.width / 2), int(head[1] - picture.height / 2)))
+        else:
+            draw_pilot(draw, head, 17 * SCALE, mood_for(boost), frame)
+
+    _gauge(draw, centers[2], boost, boost_color, text, muted, label, 10, 5, {}, 0.0, FIRE_ZONE,
+           background=pilot if (pilot_face or picture is not None) else None)  # fmt: skip
     _arc(draw, centers[2], RADIUS * SCALE, START, _angle(FIRE_ZONE), FLAME[0] if burning else _shade(FLAME[0], 0.6), 3)
     if burning:
         _flames(draw, centers[2], frame, 1.0 - boost / FIRE_ZONE)

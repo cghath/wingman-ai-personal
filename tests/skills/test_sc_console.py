@@ -110,3 +110,20 @@ def test_the_needle_moves_with_the_speed():
     assert slow.tobytes() != fast.tobytes()
     # Beyond the top of the scale the needle stays at the end stop; the number still counts.
     assert cluster(speed=9000, max_speed=1400).size == (348, 146)
+
+
+def test_own_face_pictures_follow_the_boost(tmp_path):
+    from PIL import Image
+
+    from skills.sc_console.pilot_face import custom_face
+
+    assert custom_face(str(tmp_path), 1.0, False, 0, 30) is None  # an empty folder shows nothing
+    for row, color in enumerate(((0, 200, 0), (200, 0, 0))):
+        for column in (0, 7):
+            Image.new("RGBA", (10, 12), color + (255,)).save(tmp_path / f"face_{row}_{column}.png")
+
+    healthy = custom_face(str(tmp_path), 0.9, False, 0, 24)
+    worst = custom_face(str(tmp_path), 0.1, False, 0, 24)
+    assert healthy.size == (20, 24)
+    assert healthy.getpixel((5, 5))[:3] == (0, 200, 0)
+    assert worst.getpixel((5, 5))[:3] == (200, 0, 0)

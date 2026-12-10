@@ -33,6 +33,8 @@ if TYPE_CHECKING:
 PANEL_TITLE = "Console"
 TIMERS_FILE = "timers.json"
 CORNER_FILE = "corner.txt"
+# The user's own pictures for the boost dial's face: face_<row>_<column>.png.
+FACES_FOLDER = "faces"
 # Clockwise, for "move console" without a corner.
 CORNERS = ("top_left", "top_right", "bottom_right", "bottom_left")
 MAX_TIMERS = 8
@@ -123,6 +125,7 @@ class ScConsole(Skill):
         """The instrument cluster as an image, or None to fall back to bars."""
         if str(self.retrieve_custom_property_value("gauge_style", []) or "dial") != "dial":
             return None
+        face = str(self.retrieve_custom_property_value("boost_face", []) or "own")
         try:
             style = getattr(self.wingman.hud.profile, "style", None)
             return cluster_uri(
@@ -134,6 +137,8 @@ class ScConsole(Skill):
                 boosting=boosting,
                 boost_low=bool(instruments.get("boost_critical")),
                 frame=self._frame,
+                pilot_face=face == "drawn",
+                faces_dir=os.path.join(self.get_generated_files_dir(), FACES_FOLDER) if face == "own" else None,
                 text_color=getattr(style, "text_color", None),
                 accent_color=getattr(style, "accent_color", None),
             )
