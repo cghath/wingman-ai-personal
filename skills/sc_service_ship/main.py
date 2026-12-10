@@ -50,6 +50,10 @@ SERVICE_MACROS = ("refuel", "repair", "restock")
 # Macros opened with their own key (custom property) instead of `open_key`.
 OPEN_KEY_PROPERTY = {"mission": "mission_open_key"}
 GAME_WINDOW_TITLE = "star citizen"
+# How long the key that opens mobiGlas or the map is held, in seconds.
+OPEN_KEY_HOLD = 0.15
+# Below this share of changed screen, the opening key did nothing.
+SCREEN_UNCHANGED = 0.03
 
 
 def _foreground_window_title() -> str:
@@ -145,18 +149,53 @@ class ScServiceShip(Skill):
         time.sleep(0.06)
         mouse.release()
 
+    @staticmethod
+    def _screen_sample():
+        """A small grey copy of the screen, to tell whether a key press
+        changed what is shown. None when the screen cannot be read."""
+        try:
+            from PIL import ImageGrab
+
+            return ImageGrab.grab().convert("L").resize((160, 90))
+        except Exception:
+            return None
+
+    @staticmethod
+    def _screen_change(before, after) -> float | None:
+        """The share of the screen that looks clearly different, 0 to 1."""
+        if before is None or after is None:
+            return None
+        a, b = before.tobytes(), after.tobytes()
+        return sum(1 for x, y in zip(a, b) if abs(x - y) > 25) / max(1, len(a))
+
     def _run_sequence(self, macro: str, positions: list[tuple[int, int]]) -> None:
         key_property = OPEN_KEY_PROPERTY.get(macro, "open_key")
         open_key = str(self.retrieve_custom_property_value(key_property, []) or "").strip()
         click_pause = self._number("click_pause", 1.5)
         if open_key:
-            self._tap(open_key)
+            # Held longer than a quick tap: the game has missed short presses.
+            before = self._screen_sample()
+            self._tap(open_key, hold=OPEN_KEY_HOLD)
             time.sleep(self._number("open_pause", 2.5))
+            changed = self._screen_change(before, self._screen_sample())
+            if changed is not None and changed < SCREEN_UNCHANGED:
+                # A screen like the map changes most of the picture. Nothing
+                # changed, so the press did not arrive: once more.
+                self.log.warning(
+                    f"ScServiceShip: the screen did not change after '{open_key}' "
+                    f"({changed:.1%} of it), pressing it again.",
+                    server_only=True,
+                )
+                self._tap(open_key, hold=OPEN_KEY_HOLD * 2)
+                time.sleep(self._number("open_pause", 2.5))
+            else:
+                shown = "not checked" if changed is None else f"{changed:.0%} of the screen changed"
+                self.log.info(f"ScServiceShip: pressed '{open_key}' ({shown}).", server_only=True)
         for position in positions:
             self._click_at(position)
             time.sleep(click_pause)
         if open_key and self._flag("close_after", True):
-            self._tap(open_key)
+            self._tap(open_key, hold=OPEN_KEY_HOLD)
 
     # --- command actions (bound to fixed phrases) -------------------------------
 
