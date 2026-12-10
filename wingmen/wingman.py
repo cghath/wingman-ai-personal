@@ -51,6 +51,7 @@ from services.audio_player import AudioPlayer
 from services.benchmark import Benchmark
 from services.markdown import cleanup_text
 from services.secret_keeper import SecretKeeper
+from services import personal_build
 from services import speech_text
 from services.printr import Printr
 from services.speech_priority import EVENT_WAIT_S, SpeechPriority, SpeechSlot, current_speech, must_yield
@@ -726,6 +727,15 @@ class Wingman:
                 if shortcut:
                     await self.conversation.add_assistant_message(shortcut)
                     return shortcut, shortcut, None, True
+
+        # Personal build, no-AI mode: nothing above took the sentence, and no
+        # model is asked. A command that ran without a line of its own stays
+        # silent; anything else gets one fixed line.
+        if personal_build.no_ai():
+            if instant_command_executed:
+                return None, None, None, True
+            await self.conversation.add_assistant_message(personal_build.NO_AI_REPLY)
+            return personal_build.NO_AI_REPLY, personal_build.NO_AI_REPLY, None, True
 
         # The same shape as instant activation above, one step less exact: the
         # phrase list matches words, this matches meaning. A command with a

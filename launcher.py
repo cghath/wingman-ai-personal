@@ -44,6 +44,7 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # knows it) and label. "local" is the model the launcher starts itself.
 AI_SERVICES = (
     ("local", "Local model on this PC"),
+    ("none", "No AI (fixed commands only)"),
     ("openai", "OpenAI"),
     ("openrouter", "OpenRouter (many providers, also Claude)"),
     ("google", "Google Gemini"),
@@ -58,6 +59,8 @@ AI_SERVICES = (
 DEFAULT_SETTINGS = {
     # Start llama-server together with Wingman. Off for an API-key provider.
     "use_local_model": True,
+    # No language model at all: Wingman only takes its fixed commands.
+    "no_ai": False,
     "model_path": "",
     "port": 1240,
     "context": 32768,
@@ -141,6 +144,10 @@ def process_environment(settings: dict) -> dict:
     env["PYTHONUNBUFFERED"] = "1"
     if settings.get("gpu"):
         env["CUDA_VISIBLE_DEVICES"] = settings["gpu"]
+    if settings.get("no_ai"):
+        env["WINGMAN_NO_AI"] = "1"
+    else:
+        env.pop("WINGMAN_NO_AI", None)
     return env
 
 
@@ -576,6 +583,8 @@ def run_window() -> None:
         game_path = tk.StringVar(value=stored.get("game_path", ""))
         labels = dict(AI_SERVICES)
         current = stored.get("service") if stored.get("service") in labels else "local"
+        if settings["no_ai"]:
+            current = "none"
         service = tk.StringVar(value=labels[current])
         models = dict(stored.get("models") or {})
         model_name = tk.StringVar(value=models.get(current, ""))
@@ -613,7 +622,10 @@ def run_window() -> None:
         service_box = ttk.Combobox(
             frame, textvariable=service, values=[label for _, label in AI_SERVICES], state="readonly",
         )  # fmt: skip
-        service_note = "Local needs no key. An online service uses your own key and its prices."
+        service_note = (
+            "Local needs no key. An online service uses your own key and its prices. "
+            "No AI: only the fixed commands, routes, macros, console and timers; no questions."
+        )
         if stored.get("missing"):
             service_note = "Install Wingman first."
         elif running:
@@ -636,7 +648,7 @@ def run_window() -> None:
 
         def show_service(*_):
             chosen = service_id()
-            if chosen == "local":
+            if chosen in ("local", "none"):
                 online.grid_remove()
             else:
                 online.grid()
@@ -698,7 +710,7 @@ def run_window() -> None:
                 )  # fmt: skip
                 return
             chosen = service_id()
-            if can_change_service and chosen != "local":
+            if can_change_service and chosen not in ("local", "none"):
                 if not api_key.get().strip() and chosen not in (stored.get("keys_saved") or []):
                     if chosen != "custom":
                         messagebox.showwarning("Settings", "Enter the API key for this service.",
@@ -716,6 +728,7 @@ def run_window() -> None:
                     )  # fmt: skip
                     return
             settings.update(
+                no_ai=chosen == "none",
                 use_local_model=use_model.get(),
                 model_path=model_path.get().strip().strip('"'),
                 port=new_port,
@@ -766,7 +779,10 @@ def run_window() -> None:
         if state["wanted"]:
             start_model_if_ready()
         if not settings["use_local_model"]:
-            set_status("model", "#999999", "Not used (online AI service)")
+            set_status(
+                "model", "#999999",
+                "Not used (no AI mode)" if settings["no_ai"] else "Not used (online AI service)",
+            )  # fmt: skip
         elif state["model_up"]:
             name = os.path.basename(settings["model_path"]) if model.running() else "started elsewhere"
             set_status("model", "#2e9e44", f"Running on port {settings['port']} ({name})")
