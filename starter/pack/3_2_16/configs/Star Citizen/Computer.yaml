@@ -1907,7 +1907,6 @@ commands:
   - Turn on the console
   - Turn console on
   - Console
-  - Console up
   - Pull up the console
   - Pull up console
   - Give me the console
@@ -2192,6 +2191,12 @@ commands:
   - Console to the left
   - Move console to the left
   - Move the console to the left
+  - Console to left
+  - Move it left
+  - Move it to the left
+  - Put the console on the left
+  - Console left side
+  - Console on the left
   actions:
   - skill_action:
       skill_name: ScConsole
@@ -2209,6 +2214,12 @@ commands:
   - Console to the right
   - Move console to the right
   - Move the console to the right
+  - Console to right
+  - Move it right
+  - Move it to the right
+  - Put the console on the right
+  - Console right side
+  - Console on the right
   actions:
   - skill_action:
       skill_name: ScConsole
@@ -2225,6 +2236,19 @@ commands:
   - Console to the top
   - Move console to the top
   - Move the console to the top
+  - Console up
+  - Console top
+  - Console to top
+  - Move console top
+  - Move the console top
+  - Console back up
+  - Move console back up
+  - Move the console back up
+  - Move it up
+  - Move it back up
+  - Put the console up
+  - Put the console at the top
+  - Console higher
   actions:
   - skill_action:
       skill_name: ScConsole
@@ -2242,6 +2266,18 @@ commands:
   - Console to the bottom
   - Move console to the bottom
   - Move the console to the bottom
+  - Console bottom
+  - Console to bottom
+  - Move console bottom
+  - Move the console bottom
+  - Console back down
+  - Move console back down
+  - Move the console back down
+  - Move it down
+  - Move it back down
+  - Put the console down
+  - Put the console at the bottom
+  - Console lower
   actions:
   - skill_action:
       skill_name: ScConsole
