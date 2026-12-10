@@ -107,10 +107,25 @@ def _needle(draw, center, length: float, degrees: float, color) -> None:
                  fill=(14, 16, 24, 255), outline=color, width=int(1.3 * SCALE))  # fmt: skip
 
 
+def _pointer(draw, center, radius: float, degrees: float, color) -> None:
+    """Instead of a needle from the hub: a wedge at the rim that points at the
+    scale and leaves the middle of the dial free."""
+    tip = _point(center, radius - 3.5 * SCALE, degrees)
+    left = _point(center, radius - 13 * SCALE, degrees - 5.5)
+    right = _point(center, radius - 13 * SCALE, degrees + 5.5)
+    draw.polygon([tip, left, right], fill=color, outline=(14, 16, 24, 255))
+
+
 def _labels(draw, center, value: str, value_color, caption: str, caption_color,
-            unit: str = "", unit_color=None) -> None:  # fmt: skip
-    """The reading inside the dial (with its unit under it) and the dial's name below it."""
-    draw.text((center[0], center[1] + 22 * SCALE), value, font=_font(14.5, bold=True), fill=value_color, anchor="mm")
+            unit: str = "", unit_color=None, over_picture: bool = False) -> None:  # fmt: skip
+    """The reading inside the dial (with its unit under it) and the dial's name below it.
+    `over_picture`: the reading stands on a picture, so it is larger, lower
+    and has a dark edge to stay readable on any colour."""
+    if over_picture:
+        draw.text((center[0], center[1] + 25 * SCALE), value, font=_font(15.5, bold=True), fill=value_color,
+                  anchor="mm", stroke_width=int(2.2 * SCALE), stroke_fill=(10, 12, 18, 255))  # fmt: skip
+    else:
+        draw.text((center[0], center[1] + 22 * SCALE), value, font=_font(14.5, bold=True), fill=value_color, anchor="mm")
     if unit:
         draw.text((center[0], center[1] + 34.5 * SCALE), unit, font=_font(8.5, bold=True), fill=unit_color, anchor="mm")
     draw.text((center[0], center[1] + 72 * SCALE), caption, font=_font(13, bold=True), fill=caption_color, anchor="mm")
@@ -123,7 +138,7 @@ def _scale_text(draw, center, radius: float, marks: dict[float, str], muted) -> 
 
 def _gauge(draw, center, fraction: float, color, text, muted, label, ticks: int, major_every: int,
            marks: dict[float, str], red_from: float | None = None, red_to: float | None = None,
-           background=None) -> None:  # fmt: skip
+           background=None, needle: bool = True) -> None:  # fmt: skip
     radius = RADIUS * SCALE
     fraction = max(0.0, min(1.0, float(fraction)))
     _face(draw, center, radius, text)
@@ -137,7 +152,10 @@ def _gauge(draw, center, fraction: float, color, text, muted, label, ticks: int,
     _arc(draw, center, radius, START, _angle(fraction), color, 3)
     _ticks(draw, center, radius, ticks, major_every, text, muted)
     _scale_text(draw, center, radius, marks, label)
-    _needle(draw, center, radius - 9 * SCALE, _angle(fraction), color)
+    if needle:
+        _needle(draw, center, radius - 9 * SCALE, _angle(fraction), color)
+    else:
+        _pointer(draw, center, radius, _angle(fraction), color)
 
 
 def _flames(draw, center, frame: int, strength: float) -> None:
@@ -222,23 +240,34 @@ def cluster(
     boost_color = BOOST if (boosting or burning) else accent
     if boosting and frame % 2:
         boost_color = _shade(boost_color, 0.8)  # a pulse, frame by frame
-    picture = custom_face(faces_dir, boost, boosting, frame, 44 * SCALE)
+    # A face fills the inside of the dial, up to the tick marks and not over them.
+    inside = (RADIUS - 11) * SCALE
+    picture = custom_face(faces_dir, boost, boosting, frame, int(inside * 1.9))
+    with_face = pilot_face or picture is not None
 
     def pilot() -> None:
-        head = (centers[2][0], centers[2][1] - 9 * SCALE)
+        head = (centers[2][0], centers[2][1] - 1 * SCALE)
         if picture is not None:  # the user's own pictures come first
             image.alpha_composite(picture, (int(head[0] - picture.width / 2), int(head[1] - picture.height / 2)))
         else:
-            draw_pilot(draw, head, 17 * SCALE, mood_for(boost), frame)
+            draw_pilot(draw, (head[0], head[1] - 4 * SCALE), inside * 0.72, mood_for(boost), frame)
 
     _gauge(draw, centers[2], boost, boost_color, text, muted, label, 10, 5, {}, 0.0, FIRE_ZONE,
-           background=pilot if (pilot_face or picture is not None) else None)  # fmt: skip
+           background=pilot if with_face else None, needle=not with_face)  # fmt: skip
     _arc(draw, centers[2], RADIUS * SCALE, START, _angle(FIRE_ZONE), FLAME[0] if burning else _shade(FLAME[0], 0.6), 3)
     if burning:
         _flames(draw, centers[2], frame, 1.0 - boost / FIRE_ZONE)
-        _needle(draw, centers[2], (RADIUS - 9) * SCALE, _angle(boost), FLAME[1])
-    _labels(draw, centers[2], f"{boost * 100:.0f}%", FLAME[1] if burning else (boost_color if boosting else text),
-            "BOOST »" if boosting else "BOOST", FLAME[1] if burning else (boost_color if boosting else label))  # fmt: skip
+        if with_face:
+            _pointer(draw, centers[2], RADIUS * SCALE, _angle(boost), FLAME[1])
+        else:
+            _needle(draw, centers[2], (RADIUS - 9) * SCALE, _angle(boost), FLAME[1])
+    # In front of a face the reading is white (orange while boosting or burning) with a dark edge.
+    reading = FLAME[2] if burning else (boost_color if boosting else text)
+    if with_face and not (burning or boosting):
+        reading = (255, 255, 255)
+    _labels(draw, centers[2], f"{boost * 100:.0f}%", reading,
+            "BOOST \u00bb" if boosting else "BOOST", FLAME[1] if burning else (boost_color if boosting else label),
+            over_picture=with_face)  # fmt: skip
     return image.resize(SIZE, Image.LANCZOS)
 
 
