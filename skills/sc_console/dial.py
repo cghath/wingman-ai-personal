@@ -135,87 +135,37 @@ def _gauge(draw, center, fraction: float, color, text, muted, label, ticks: int,
     _needle(draw, center, radius - 9 * SCALE, _angle(fraction), color)
 
 
-def _tongue(base, height: float, width: float, lean: float, sway: float, phase: float) -> list:
-    """The outline of one flame: wide near its foot, drawn to a point, bent
-    by `lean` and wavering with `sway` on the way up."""
-    steps = 12
-    left, right = [], []
-    for step in range(steps + 1):
-        t = step / steps
-        # Fat low down, a long taper to the tip.
-        half = width * (math.sin(math.pi * min(1.0, t * 1.15)) ** 0.7) * (1.0 - t) ** 0.55 + width * 0.12 * (1 - t)
-        x = base[0] + lean * height * t ** 1.4 + sway * width * math.sin(t * math.pi * 2.2 + phase) * t
-        y = base[1] - height * t
-        left.append((x - half, y))
-        right.append((x + half, y))
-    return left + right[::-1]
-
-
-def _flames(image, center, frame: int, strength: float):
-    """Fire on the first fifth of the dial, composited onto `image`: a glow,
-    tongues of several sizes in four colours from deep red to a white-hot
-    core, and sparks with tails. Every frame draws them differently, so they
-    flicker. `strength` 0..1 makes the fire taller. Returns the new image."""
-    from PIL import Image, ImageDraw, ImageFilter
-
+def _flames(draw, center, frame: int, strength: float) -> None:
+    """Fire along the first fifth of the dial: a glow on the arc and a few
+    tall tongues that lean and change height with every frame. `strength`
+    0..1 makes them taller."""
     radius = RADIUS * SCALE
     rng = random.Random(frame * 7919)
-    colors = ((200, 30, 12), FLAME[0], FLAME[1], FLAME[2], (255, 250, 225))
-    # Only the strip the fire can reach is worked on: blurring the whole
-    # cluster four times a second would cost several times as much.
-    whole, origin = image, (max(0, int(center[0] - radius - 34 * SCALE)), 0)
-    box = (origin[0], 0, min(image.width, int(center[0] - radius * 0.2)), min(image.height, int(center[1] + radius)))
-    image = whole.crop(box)
-    center = (center[0] - origin[0], center[1])
-    layers = [Image.new("RGBA", image.size, (0, 0, 0, 0)) for _ in colors]
-    pens = [ImageDraw.Draw(layer) for layer in layers]
-
-    # Embers on the arc itself.
-    for pen, color, width in ((pens[1], colors[1], 5.5), (pens[2], colors[2], 3.5), (pens[3], colors[3], 1.6)):
-        _arc(pen, center, radius + 1.5 * SCALE, START - 2, _angle(FIRE_ZONE) + 2, color + (255,), width)
-
-    tongues = []
-    for index in range(7):  # the main fire
-        position = (index + 0.5 + rng.uniform(-0.35, 0.35)) / 7 * FIRE_ZONE
-        tongues.append((position, rng.uniform(0.75, 1.25), 1.0))
-    for _ in range(6):  # small flames between them
-        tongues.append((rng.uniform(0.0, FIRE_ZONE), rng.uniform(0.3, 0.55), 0.6))
-    for position, size, girth in sorted(tongues, key=lambda tongue: -tongue[1]):
-        base = _point(center, radius + 1.5 * SCALE, _angle(position))
-        outward = (base[0] - center[0]) / radius  # -1 on the dial's left side
-        height = (13 + 12 * strength) * SCALE * size
-        width = 4.4 * SCALE * girth * (0.8 + 0.4 * size)
-        lean = outward * 0.42 + rng.uniform(-0.22, 0.22)
-        sway, phase = rng.uniform(0.25, 0.6), rng.uniform(0, math.tau)
-        for depth, pen in enumerate(pens):
-            shrink = 1.0 - depth * 0.19
-            foot = (base[0] + outward * depth * 0.5 * SCALE, base[1] + depth * 0.4 * SCALE)
-            pen.polygon(
-                _tongue(foot, height * shrink, width * shrink, lean, sway, phase),
-                fill=colors[depth] + (255,),
-            )
-
-    # Sparks thrown up and away, each with a short tail.
-    for _ in range(7):
-        start = _point(center, radius + rng.uniform(6, 16) * SCALE, _angle(rng.uniform(0, FIRE_ZONE)))
-        rise = rng.uniform(8, 26 + 14 * strength) * SCALE
-        drift = rng.uniform(-5, 2) * SCALE
-        head = (start[0] + drift, start[1] - rise)
-        tail = (head[0] - drift * 0.25, head[1] + rng.uniform(2.5, 5) * SCALE)
-        pens[2].line([tail, head], fill=colors[2] + (255,), width=max(1, int(0.9 * SCALE)))
-        size = rng.uniform(0.7, 1.3) * SCALE
-        pens[3].ellipse([head[0] - size, head[1] - size, head[0] + size, head[1] + size], fill=colors[3] + (255,))
-
-    # A soft halo from the two outer colours, then the fire itself on top.
-    glow = Image.alpha_composite(layers[0], layers[1]).filter(ImageFilter.GaussianBlur(4.5 * SCALE))
-    glow.putalpha(glow.getchannel("A").point(lambda alpha: int(alpha * 0.75)))
-    image = Image.alpha_composite(image, glow)
-    for depth, layer in enumerate(layers):
-        if depth < 2:  # the outer colours get slightly soft edges
-            layer = layer.filter(ImageFilter.GaussianBlur(0.6 * SCALE))
-        image = Image.alpha_composite(image, layer)
-    whole.paste(image, box[:2])
-    return whole
+    _arc(draw, center, radius + 2 * SCALE, START, _angle(FIRE_ZONE), FLAME[0] + (255,), 5)
+    _arc(draw, center, radius + 1 * SCALE, START, _angle(FIRE_ZONE), FLAME[1] + (255,), 2.5)
+    tongues = 5
+    for index in range(tongues):
+        position = (index + 0.5 + rng.uniform(-0.3, 0.3)) / tongues * FIRE_ZONE
+        base = _point(center, radius + 2 * SCALE, _angle(position))
+        out_x = (base[0] - center[0]) / radius
+        height = (11 + 9 * strength) * SCALE * rng.uniform(0.6, 1.2)
+        lean = rng.uniform(-0.3, 0.3)
+        for layer, color in enumerate(FLAME):
+            size = 1.0 - layer * 0.28
+            h, w = height * size, 4.6 * SCALE * size
+            # Away from the dial and upward, as fire climbs; the lean is the flicker.
+            tip = (base[0] + out_x * h * 0.55 + lean * h * 0.35, base[1] - h * 0.85)
+            belly = (base[0] + out_x * h * 0.3, base[1] - h * 0.3)
+            draw.polygon(
+                [(base[0] - w * 0.8, base[1] + w * 0.5), (belly[0] - w, belly[1]), tip,
+                 (belly[0] + w * 0.75, belly[1] - w * 0.2), (base[0] + w * 0.8, base[1] + w * 0.3)],
+                fill=color + (255,),
+            )  # fmt: skip
+    for _ in range(5):  # sparks
+        spark = _point(center, radius + rng.uniform(8, 17) * SCALE, _angle(rng.uniform(0, FIRE_ZONE)))
+        spark = (spark[0], spark[1] - rng.uniform(6, 20) * SCALE)
+        size = rng.uniform(0.6, 1.2) * SCALE
+        draw.ellipse([spark[0] - size, spark[1] - size, spark[0] + size, spark[1] + size], fill=FLAME[2] + (255,))
 
 
 def cluster(
@@ -268,8 +218,7 @@ def cluster(
     _gauge(draw, centers[2], boost, boost_color, text, muted, label, 10, 5, {}, 0.0, FIRE_ZONE)
     _arc(draw, centers[2], RADIUS * SCALE, START, _angle(FIRE_ZONE), FLAME[0] if burning else _shade(FLAME[0], 0.6), 3)
     if burning:
-        image = _flames(image, centers[2], frame, 1.0 - boost / FIRE_ZONE)
-        draw = ImageDraw.Draw(image)
+        _flames(draw, centers[2], frame, 1.0 - boost / FIRE_ZONE)
         _needle(draw, centers[2], (RADIUS - 9) * SCALE, _angle(boost), FLAME[1])
     _labels(draw, centers[2], f"{boost * 100:.0f}%", FLAME[1] if burning else (boost_color if boosting else text),
             "BOOST »" if boosting else "BOOST", FLAME[1] if burning else (boost_color if boosting else label))  # fmt: skip
