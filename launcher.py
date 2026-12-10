@@ -729,10 +729,12 @@ def run_window() -> None:
                                    values=[w["name"] for w in wingmen])  # fmt: skip
         voice_box = ttk.Combobox(voice_frame, textvariable=voice_pick, state="readonly", width=18, values=voice_names)
         test_button = ttk.Button(voice_frame, text="Test voice")
+        stop_voice_button = ttk.Button(voice_frame, text="Stop voice", state="disabled")
         wingman_box.pack(side="left")
         ttk.Label(voice_frame, text="speaks as").pack(side="left", padx=6)
         voice_box.pack(side="left")
-        test_button.pack(side="left", padx=6)
+        test_button.pack(side="left", padx=(6, 2))
+        stop_voice_button.pack(side="left")
 
         def picked_file() -> str:
             return next((w["file"] for w in wingmen if w["name"] == wingman_pick.get()), "")
@@ -770,6 +772,17 @@ def run_window() -> None:
         voice_box.bind("<<ComboboxSelected>>", lambda event: (stop_sample(), show_test()))
         page.bind("<Destroy>", lambda event: stop_sample() if event.widget is page else None)
         test_button.configure(command=test_voice)
+        stop_voice_button.configure(command=stop_sample)
+
+        def watch_sample() -> None:
+            """Stop voice is only clickable while a sample plays."""
+            if not page.winfo_exists():
+                return
+            active = any(process.poll() is None for process in playing)
+            stop_voice_button.configure(state="normal" if active else "disabled")
+            page.after(300, watch_sample)
+
+        watch_sample()
         show_wingman_voice()
         voice_note = "Test voice plays a sample of that voice. A voice without a sample can still be chosen."
         if stored.get("missing") or not wingmen:
