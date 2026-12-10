@@ -97,6 +97,8 @@ class ScConsole(Skill):
                 self._speeds = []
             boosting = bool(instruments.get("boost_engaged"))
             trend = speed_trend(self._speeds)
+            # Drawn off the event loop: a frame takes tens of milliseconds.
+            dial = await asyncio.to_thread(self._dial, instruments, trend, boosting) if instruments else None
             text = render(
                 state,
                 log_state,
@@ -105,7 +107,7 @@ class ScConsole(Skill):
                 motion={
                     "trend": trend,
                     "frame": self._frame,
-                    "dial": self._dial(instruments, trend, boosting) if instruments else None,
+                    "dial": dial,
                 },
             )
         except Exception as e:
