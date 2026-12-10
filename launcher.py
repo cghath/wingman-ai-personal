@@ -328,6 +328,7 @@ def run_window() -> None:
     state = {
         "settings": load_settings(),
         "wanted": False,  # the user pressed Start and not yet Stop
+        "restart": False,  # Wingman has been shut down for a restart and is to be started again
         "model_up": False,
         "core_up": False,
         "busy": False,
@@ -335,8 +336,8 @@ def run_window() -> None:
 
     root = tk.Tk()
     root.title("Wingman Launcher")
-    root.geometry("760x520")
-    root.minsize(620, 420)
+    root.geometry("860x520")
+    root.minsize(760, 420)
     icon = os.path.join(ROOT, "assets", "wingman-ai.ico")
     if os.path.isfile(icon):
         try:
@@ -362,8 +363,9 @@ def run_window() -> None:
     buttons.grid(row=0, column=3, rowspan=2, sticky="e")
     start_button = ttk.Button(buttons, text="Start", width=12)
     stop_button = ttk.Button(buttons, text="Stop", width=12)
+    restart_button = ttk.Button(buttons, text="Restart Wingman", width=16)
     settings_button = ttk.Button(buttons, text="Settings", width=12)
-    for column, button in enumerate((start_button, stop_button, settings_button)):
+    for column, button in enumerate((start_button, restart_button, stop_button, settings_button)):
         button.grid(row=0, column=column, padx=3)
 
     hint = ttk.Label(root, text="", padding=(12, 0), wraplength=720, foreground="#8a5a00")
@@ -470,24 +472,42 @@ def run_window() -> None:
             say("Starting Wingman...")
             core.start([VENV_PYTHON, "main.py"], process_environment(settings))
 
+    def shut_wingman_down() -> None:
+        """Wingman only, not the AI model. Runs in a worker thread."""
+        if state["core_up"]:
+            try:  # a clean exit also stops Wingman's own helper programs
+                request = urllib.request.Request(CORE_URL + "/shutdown", method="POST")
+                urllib.request.urlopen(request, timeout=3).close()
+                for _ in range(40):
+                    if not core.running() and not url_answers(CORE_URL + "/docs", 0.5):
+                        break
+                    time.sleep(0.25)
+            except Exception:
+                pass
+        core.stop()
+
     def stop() -> None:
         state["wanted"] = False
+        state["restart"] = False
         say("Stopping...")
 
         def work() -> None:
-            if state["core_up"]:
-                try:  # a clean exit also stops Wingman's own helper programs
-                    request = urllib.request.Request(CORE_URL + "/shutdown", method="POST")
-                    urllib.request.urlopen(request, timeout=3).close()
-                    for _ in range(40):
-                        if not core.running() and not url_answers(CORE_URL + "/docs", 0.5):
-                            break
-                        time.sleep(0.25)
-                except Exception:
-                    pass
-            core.stop()
+            shut_wingman_down()
             model.stop()
             lines.put(("launcher", "Stopped."))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def restart_wingman() -> None:
+        """Stop and start Wingman while the AI model stays loaded: a change
+        to Wingman takes effect without waiting for the model again."""
+        if state["restart"]:
+            return
+        say("Restarting Wingman (the AI model stays loaded)...")
+
+        def work() -> None:
+            shut_wingman_down()
+            state["restart"] = True  # picked up by refresh(), on the window's own thread
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -802,9 +822,17 @@ def run_window() -> None:
             start_button.configure(text="Install", state="disabled" if installer.running() else "normal")
             hint.configure(text="Wingman is not installed in this folder yet. Press Install.")
         else:
-            start_button.configure(text="Start", state="disabled" if active else "normal")
+            # Wingman alone can be started while the AI model is still loaded.
+            wingman_active = core.running() or state["core_up"] or state["restart"]
+            start_button.configure(text="Start", state="disabled" if wingman_active else "normal")
             hint.configure(text=model_problem() or "")
         stop_button.configure(state="normal" if active or state["wanted"] else "disabled")
+        restart_button.configure(
+            state="normal" if installed() and (core.running() or state["core_up"]) and not state["restart"] else "disabled"
+        )
+        if state["restart"] and not core.running() and not state["core_up"]:
+            state["restart"] = False
+            start()
         root.after(400, refresh)
 
     def on_close() -> None:
@@ -825,6 +853,7 @@ def run_window() -> None:
 
     start_button.configure(command=start)
     stop_button.configure(command=stop)
+    restart_button.configure(command=restart_wingman)
     settings_button.configure(command=open_settings)
     root.protocol("WM_DELETE_WINDOW", on_close)
     threading.Thread(target=check_health, daemon=True).start()
