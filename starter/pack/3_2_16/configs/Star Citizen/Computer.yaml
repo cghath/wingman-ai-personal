@@ -2049,6 +2049,223 @@ commands:
       skill_name: ScSetRoute
       function_name: test_paste
       parameters: {}
+- name: Move Console Top Left
+  description: 'Console: move it (top_left).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console top left
+  - Console to the top left
+  - Console to top left
+  - Move console top left
+  - Move console to the top left
+  - Move console to top left
+  - Move the console top left
+  - Move the console to the top left
+  - Put the console top left
+  - Put the console in the top left
+  - Put console top left
+  - Console upper left
+  - Console to the upper left
+  - Console to upper left
+  - Move console upper left
+  - Move console to the upper left
+  - Move console to upper left
+  - Move the console upper left
+  - Move the console to the upper left
+  - Put the console upper left
+  - Put the console in the upper left
+  - Put console upper left
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: top_left
+- name: Move Console Top Right
+  description: 'Console: move it (top_right).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console top right
+  - Console to the top right
+  - Console to top right
+  - Move console top right
+  - Move console to the top right
+  - Move console to top right
+  - Move the console top right
+  - Move the console to the top right
+  - Put the console top right
+  - Put the console in the top right
+  - Put console top right
+  - Console upper right
+  - Console to the upper right
+  - Console to upper right
+  - Move console upper right
+  - Move console to the upper right
+  - Move console to upper right
+  - Move the console upper right
+  - Move the console to the upper right
+  - Put the console upper right
+  - Put the console in the upper right
+  - Put console upper right
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: top_right
+- name: Move Console Bottom Left
+  description: 'Console: move it (bottom_left).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console bottom left
+  - Console to the bottom left
+  - Console to bottom left
+  - Move console bottom left
+  - Move console to the bottom left
+  - Move console to bottom left
+  - Move the console bottom left
+  - Move the console to the bottom left
+  - Put the console bottom left
+  - Put the console in the bottom left
+  - Put console bottom left
+  - Console lower left
+  - Console to the lower left
+  - Console to lower left
+  - Move console lower left
+  - Move console to the lower left
+  - Move console to lower left
+  - Move the console lower left
+  - Move the console to the lower left
+  - Put the console lower left
+  - Put the console in the lower left
+  - Put console lower left
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: bottom_left
+- name: Move Console Bottom Right
+  description: 'Console: move it (bottom_right).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console bottom right
+  - Console to the bottom right
+  - Console to bottom right
+  - Move console bottom right
+  - Move console to the bottom right
+  - Move console to bottom right
+  - Move the console bottom right
+  - Move the console to the bottom right
+  - Put the console bottom right
+  - Put the console in the bottom right
+  - Put console bottom right
+  - Console lower right
+  - Console to the lower right
+  - Console to lower right
+  - Move console lower right
+  - Move console to the lower right
+  - Move console to lower right
+  - Move the console lower right
+  - Move the console to the lower right
+  - Put the console lower right
+  - Put the console in the lower right
+  - Put console lower right
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: bottom_right
+- name: Move Console Left
+  description: 'Console: move it (left).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console left
+  - Move console left
+  - Move the console left
+  - Console to the left
+  - Move console to the left
+  - Move the console to the left
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: left
+- name: Move Console Right
+  description: 'Console: move it (right).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console right
+  - Move console right
+  - Move the console right
+  - Console to the right
+  - Move console to the right
+  - Move the console to the right
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: right
+- name: Move Console Up
+  description: 'Console: move it (up).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Move console up
+  - Move the console up
+  - Console to the top
+  - Move console to the top
+  - Move the console to the top
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: up
+- name: Move Console Down
+  description: 'Console: move it (down).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console down
+  - Move console down
+  - Move the console down
+  - Console to the bottom
+  - Move console to the bottom
+  - Move the console to the bottom
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: down
+- name: Move Console Next
+  description: 'Console: move it (next).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Move console
+  - Move the console
+  - Console next corner
+  - Next corner
+  - Move console to the next corner
+  - Switch console corner
+  - Console other corner
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console
+      parameters:
+        corner: next
 created_with_version: 3.2.16
 description: 'Your ship''s board computer. Controls all ship systems and executes commands.
 

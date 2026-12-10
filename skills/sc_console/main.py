@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 
 PANEL_TITLE = "Console"
 TIMERS_FILE = "timers.json"
+CORNER_FILE = "corner.txt"
+# Clockwise, for "move console" without a corner.
+CORNERS = ("top_left", "top_right", "bottom_right", "bottom_left")
 MAX_TIMERS = 8
 WAITING = {
     "off": "Game telemetry is switched off in Wingman's settings.",
@@ -151,7 +154,7 @@ class ScConsole(Skill):
             return "The HUD overlay is switched off, so the console cannot be shown."
         if self._subscription is not None:
             return "The console is already open."
-        anchor = str(self.retrieve_custom_property_value("anchor", []) or "top_right")
+        anchor = self._corner()
         self._group = self.wingman.hud.group(
             "console",
             anchor=anchor,
@@ -170,6 +173,51 @@ class ScConsole(Skill):
         if not self.wingman.sc_telemetry.live:
             return "Console open. " + self._waiting_text()
         return "Console open."
+
+    # --- where the console sits ---------------------------------------------------
+
+    def _corner(self) -> str:
+        """The corner said last by voice, else the one from the settings."""
+        try:
+            with open(os.path.join(self.get_generated_files_dir(), CORNER_FILE), encoding="utf-8") as f:
+                saved = f.read().strip()
+        except OSError:
+            saved = ""
+        if saved in CORNERS:
+            return saved
+        chosen = str(self.retrieve_custom_property_value("anchor", []) or "top_right")
+        return chosen if chosen in CORNERS else "top_right"
+
+    @command_action(
+        label="Move console",
+        description="Moves the console to a screen corner: top_left, top_right, bottom_left, bottom_right; left, right, up or down from where it is; or next for the next corner clockwise. Remembered.",
+        respond="speak",
+    )
+    async def move_console(self, corner: str = "next") -> str:
+        current = self._corner()
+        vertical, horizontal = current.split("_")
+        wanted = str(corner).strip().lower().replace(" ", "_")
+        if wanted in ("left", "right"):
+            wanted = f"{vertical}_{wanted}"
+        elif wanted in ("up", "down"):
+            wanted = f"{'top' if wanted == 'up' else 'bottom'}_{horizontal}"
+        elif wanted == "next":
+            wanted = CORNERS[(CORNERS.index(current) + 1) % len(CORNERS)]
+        if wanted not in CORNERS:
+            return "Unknown corner. Use top left, top right, bottom left or bottom right."
+        spoken = wanted.replace("_", " ")
+        if wanted == current:
+            return f"The console is already at the {spoken}."
+        try:
+            with open(os.path.join(self.get_generated_files_dir(), CORNER_FILE), "w", encoding="utf-8") as f:
+                f.write(wanted)
+        except OSError as e:
+            self.log.error(f"ScConsole: could not save the corner: {e}", server_only=True)
+        if self._group is not None:
+            await self._group.update(anchor=wanted)
+        if self._subscription is None:
+            return f"The console will open at the {spoken}."
+        return f"Console moved to the {spoken}."
 
     @command_action(
         label="Close console",
