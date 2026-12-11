@@ -126,7 +126,7 @@ def test_a_wingman_gets_a_new_voice_and_only_known_ones(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher_config, "BUILTIN_VOICES", ("jane",))
     assert launcher_config.list_voices() == [{"name": "en-tom", "sample": True}, {"name": "jane", "sample": False}]
     assert launcher_config.list_wingmen(str(configs)) == [
-        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane"}
+        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane", "key": ""}
     ]
 
     launcher_config.set_voice(str(configs), "Star Citizen/Computer.yaml", "en-tom")
@@ -135,3 +135,34 @@ def test_a_wingman_gets_a_new_voice_and_only_known_ones(tmp_path, monkeypatch):
         launcher_config.set_voice(str(configs), "Star Citizen/Computer.yaml", "no-such-voice")
     with pytest.raises(ValueError):
         launcher_config.set_voice(str(configs), "../secrets.yaml", "en-tom")
+
+
+def test_a_talk_key_is_set_and_not_shared_within_a_folder(tmp_path):
+    import pytest
+    import yaml
+
+    from scripts import launcher_config
+
+    folder = tmp_path / "configs" / "Star Citizen"
+    folder.mkdir(parents=True)
+
+    def binding(key):
+        return [{"device": "keyboard", "keys": [{"extended": False, "name": key, "scan_code": None}]}]
+
+    for name, key in (("Computer", "end"), ("ATC", "delete")):
+        (folder / f"{name}.yaml").write_text(
+            yaml.safe_dump({"name": name, "record_bindings": binding(key)}), encoding="utf-8"
+        )
+    configs = str(tmp_path / "configs")
+
+    launcher_config.set_talk_key(configs, "Star Citizen/Computer.yaml", "insert")
+    saved = yaml.safe_load((folder / "Computer.yaml").read_text(encoding="utf-8"))
+    assert saved["record_bindings"] == binding("insert")
+    assert {w["name"]: w["key"] for w in launcher_config.list_wingmen(configs)} == {
+        "ATC (Star Citizen)": "delete",
+        "Computer (Star Citizen)": "insert",
+    }
+    with pytest.raises(ValueError):
+        launcher_config.set_talk_key(configs, "Star Citizen/Computer.yaml", "delete")  # ATC has it
+    with pytest.raises(ValueError):
+        launcher_config.set_talk_key(configs, "Star Citizen/Computer.yaml", "w")  # not offered

@@ -64,6 +64,7 @@ DEFAULT_SETTINGS = {
     # Voices chosen while Wingman was running, written to its files before
     # the next start: Wingman file -> voice.
     "pending_voices": {},
+    "pending_keys": {},  # likewise for push-to-talk keys: Wingman file -> key
     "model_path": "",
     "port": 1240,
     "context": 32768,
@@ -477,6 +478,13 @@ def run_window() -> None:
                 for file, voice in pending.items():
                     config_tool("set-voice", "--wingman", str(file), "--voice", str(voice))
                 settings["pending_voices"] = {}
+            pending_keys = settings.get("pending_keys") or {}
+            if pending_keys:
+                for file, key in pending_keys.items():
+                    answer = config_tool("set-key", "--wingman", str(file), "--key", str(key))
+                    if answer.get("error"):
+                        say(f"The talk key was not changed: {answer['error']}.")
+                settings["pending_keys"] = {}
                 save_settings(settings)
             say("Starting Wingman...")
             core.start([VENV_PYTHON, "main.py"], process_environment(settings))
@@ -824,6 +832,37 @@ def run_window() -> None:
             wingman_box.configure(state="disabled")
             voice_box.configure(state="disabled")
         row(7, "Voice", voice_frame, note=voice_note)
+
+        # Push-to-talk key of the Wingman picked in the Voice row.
+        chosen_keys = {wingman["file"]: wingman.get("key", "") for wingman in wingmen}
+        chosen_keys.update({
+            file: key for file, key in (settings.get("pending_keys") or {}).items() if file in chosen_keys
+        })  # fmt: skip
+        key_pick = tk.StringVar()
+        key_frame = ttk.Frame(frame)
+        key_owner = ttk.Label(key_frame, text="")
+        key_box = ttk.Combobox(key_frame, textvariable=key_pick, state="readonly", width=14,
+                               values=[key.title() for key in stored.get("talk_keys") or []])  # fmt: skip
+        key_owner.pack(side="left")
+        key_box.pack(side="left", padx=6)
+
+        def show_wingman_key(*_):
+            key_owner.configure(text=f"{wingman_pick.get()}: hold" if wingman_pick.get() else "")
+            key_pick.set(chosen_keys.get(picked_file(), "").title())
+
+        def keep_key(*_):
+            if picked_file():
+                chosen_keys[picked_file()] = key_pick.get().lower()
+
+        wingman_box.bind("<<ComboboxSelected>>", show_wingman_key, add="+")
+        key_box.bind("<<ComboboxSelected>>", keep_key)
+        show_wingman_key()
+        if not wingmen:
+            key_box.configure(state="disabled")
+        row(8, "Talk key", key_frame, note=(
+            "The key to hold while speaking, for the Wingman picked above. Pick one the game does not use. "
+            "Empty: it is a key combination or a mouse or joystick button, set in the Wingman's file."
+        ))  # fmt: skip
         frame.columnconfigure(1, weight=1)
 
         def save() -> None:
@@ -870,6 +909,22 @@ def run_window() -> None:
                 for wingman in wingmen
                 if chosen_voices.get(wingman["file"], "") not in ("", wingman["voice"])
             }
+            changed_keys = {
+                wingman["file"]: chosen_keys.get(wingman["file"], "")
+                for wingman in wingmen
+                if chosen_keys.get(wingman["file"], "") not in ("", wingman.get("key", ""))
+            }
+            for file, key in changed_keys.items():
+                folder = file.split("/")[0]
+                clash = next((w["name"] for w in wingmen if w["file"] != file and w["file"].split("/")[0] == folder
+                              and chosen_keys.get(w["file"], "") == key), None)  # fmt: skip
+                if clash:
+                    messagebox.showwarning("Settings", f"{clash} already uses {key.title()} as its talk key. "
+                                           "Pick a different key for one of them.", parent=page)  # fmt: skip
+                    return
+            if changed_keys and running:
+                settings["pending_keys"] = {**settings.get("pending_keys", {}), **changed_keys}
+                say("New talk key saved. It takes effect after Restart Wingman.")
             if changed_voices and running:
                 # Wingman owns its files while it runs: keep the choice for its next start.
                 settings["pending_voices"] = {**settings.get("pending_voices", {}), **changed_voices}
@@ -878,6 +933,8 @@ def run_window() -> None:
             if not stored.get("missing") and not running:
                 for file, voice in changed_voices.items():
                     config_tool("set-voice", "--wingman", file, "--voice", voice)
+                for file, key in changed_keys.items():
+                    config_tool("set-key", "--wingman", file, "--key", key)
                 sync_config(game_path=game_path.get().strip())
                 if chosen == "local":
                     sync_config(port=new_port)

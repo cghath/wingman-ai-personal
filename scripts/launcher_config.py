@@ -86,8 +86,43 @@ def list_wingmen(configs: str) -> list[dict]:
                 "file": f"{folder}/{file}",
                 "name": f"{data.get('name') or file[:-5]} ({folder})",
                 "voice": (data.get("pocket_tts") or {}).get("voice") or "",
+                "key": talk_key(data),
             })  # fmt: skip
     return wingmen
+
+
+# Keys offered for push-to-talk. Saved by name: Wingman looks the key up on
+# the PC it runs on. Left out on purpose: letters, digits and the keys a
+# game needs, and right Ctrl/Alt, which a name alone cannot tell from the left.
+TALK_KEYS = (
+    "end", "home", "insert", "delete", "page up", "page down", "pause", "scroll lock", "caps lock",
+    "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
+)  # fmt: skip
+
+
+def talk_key(data: dict) -> str:
+    """The Wingman's push-to-talk key, if it is one plain keyboard key.
+    A combination, mouse or joystick button reads as "" (set elsewhere)."""
+    bindings = data.get("record_bindings") or []
+    if len(bindings) == 1 and bindings[0].get("device") == "keyboard" and len(bindings[0].get("keys") or []) == 1:
+        return str(bindings[0]["keys"][0].get("name") or "").lower()
+    return ""
+
+
+def set_talk_key(configs: str, wingman_file: str, key: str) -> None:
+    wingmen = {wingman["file"]: wingman for wingman in list_wingmen(configs)}
+    if wingman_file not in wingmen:
+        raise ValueError("unknown Wingman")
+    if key not in TALK_KEYS:
+        raise ValueError("unknown key")
+    folder = wingman_file.split("/")[0]
+    for other in wingmen.values():
+        if other["file"] != wingman_file and other["file"].split("/")[0] == folder and other["key"] == key:
+            raise ValueError(f"{other['name']} already uses this key")
+    path = os.path.join(configs, *wingman_file.split("/"))
+    data = _load(path)
+    data["record_bindings"] = [{"device": "keyboard", "keys": [{"extended": False, "name": key, "scan_code": None}]}]
+    _save(path, data)
 
 
 def set_voice(configs: str, wingman_file: str, voice: str) -> None:
@@ -182,6 +217,7 @@ def get_values(configs: str) -> dict:
         "keys_saved": saved,
         "wingmen": list_wingmen(configs),
         "voices": list_voices(),
+        "talk_keys": list(TALK_KEYS),
     }
 
 
@@ -261,7 +297,7 @@ def get_runner(configs: str, backend: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "play-voice", "speak-voice", "get-runner"])
+    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "set-key", "play-voice", "speak-voice", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
     parser.add_argument("--service")
@@ -269,6 +305,7 @@ def main() -> int:
     parser.add_argument("--endpoint", default="")
     parser.add_argument("--wingman", default="")
     parser.add_argument("--voice", default="")
+    parser.add_argument("--key", default="")
     parser.add_argument("--backend", choices=["cuda", "vulkan", "cpu"], default="vulkan")
     args = parser.parse_args()
     configs = config_dir()
@@ -283,6 +320,12 @@ def main() -> int:
         return 0 if play_voice(args.voice) else 1
     if args.action == "speak-voice":
         return 0 if speak_voice(configs, args.voice) else 1
+    if args.action == "set-key":
+        try:
+            set_talk_key(configs, args.wingman, args.key)
+        except ValueError as error:
+            sys.stdout.write(json.dumps({"error": str(error)}))
+            return 0
     if args.action == "set-voice":
         try:
             set_voice(configs, args.wingman, args.voice)
