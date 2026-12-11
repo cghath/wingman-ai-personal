@@ -746,7 +746,8 @@ def run_window() -> None:
             file: voice for file, voice in (settings.get("pending_voices") or {}).items() if file in chosen_voices
         })  # fmt: skip
         wingman_pick = tk.StringVar(value=next(
-            (w["name"] for w in wingmen if w["file"].endswith("Computer.yaml")), wingmen[0]["name"] if wingmen else ""
+            (w["name"] for w in wingmen if w["file"].startswith("Star Citizen/") and not w["file"].endswith("/ATC.yaml")),
+            wingmen[0]["name"] if wingmen else "",
         ))  # fmt: skip
         voice_pick = tk.StringVar()
         voice_frame = ttk.Frame(frame)
@@ -888,6 +889,30 @@ def run_window() -> None:
             hands_free_box.configure(state="disabled")
             hands_free_note = "Available after Wingman has been started once."
         row(9, "Hands-free", hands_free_box, note=hands_free_note)
+
+        # The name of the Wingman picked in the Voice row: what it is called by.
+        chosen_names = {wingman["file"]: wingman.get("plain_name", "") for wingman in wingmen}
+        name_pick = tk.StringVar()
+        name_entry = ttk.Entry(frame, textvariable=name_pick, width=24)
+
+        def show_wingman_name(*_):
+            name_pick.set(chosen_names.get(picked_file(), ""))
+
+        def keep_name(*_):
+            if picked_file():
+                chosen_names[picked_file()] = name_pick.get()
+
+        wingman_box.bind("<<ComboboxSelected>>", show_wingman_name, add="+")
+        name_pick.trace_add("write", keep_name)
+        show_wingman_name()
+        name_note = (
+            "What the Wingman picked above is called, also in hands-free mode. An unusual name is "
+            "triggered by accident less often than a common word. Its saved memories stay under the old name."
+        )
+        if running or not wingmen:
+            name_entry.configure(state="disabled")
+            name_note = "Stop Wingman to rename one." if wingmen else "Available after Wingman has been started once."
+        row(10, "Name", name_entry, note=name_note)
         frame.columnconfigure(1, weight=1)
 
         def save() -> None:
@@ -947,6 +972,29 @@ def run_window() -> None:
                     messagebox.showwarning("Settings", f"{clash} already uses {key.title()} as its talk key. "
                                            "Pick a different key for one of them.", parent=page)  # fmt: skip
                     return
+            renames = {
+                wingman["file"]: " ".join(chosen_names.get(wingman["file"], "").split())
+                for wingman in wingmen
+                if " ".join(chosen_names.get(wingman["file"], "").split()) not in ("", wingman.get("plain_name", ""))
+            }
+            if running:
+                renames = {}
+            for file, new_name in renames.items():
+                answer = config_tool("rename", "--wingman", file, "--name", new_name)
+                if answer.get("error") or not answer.get("file"):
+                    messagebox.showwarning(
+                        "Settings", f"The name '{new_name}' was not saved: "
+                        + str(answer.get("error", "Wingman's settings were not found.")) + ".", parent=page,
+                    )  # fmt: skip
+                    return
+                # What else was changed for this Wingman now belongs to its new file.
+                for changes in (changed_voices, changed_keys):
+                    if file in changes:
+                        changes[answer["file"]] = changes.pop(file)
+                for pending in ("pending_voices", "pending_keys"):
+                    if file in (settings.get(pending) or {}):
+                        settings[pending][answer["file"]] = settings[pending].pop(file)
+                say(f"Renamed to {new_name}.")
             hands_free_changed = not stored.get("missing") and hands_free.get() != hands_free_now
             if hands_free_changed and running:
                 settings["pending_hands_free"] = "on" if hands_free.get() else "off"

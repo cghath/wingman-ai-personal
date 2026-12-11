@@ -126,7 +126,8 @@ def test_a_wingman_gets_a_new_voice_and_only_known_ones(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher_config, "BUILTIN_VOICES", ("jane",))
     assert launcher_config.list_voices() == [{"name": "en-tom", "sample": True}, {"name": "jane", "sample": False}]
     assert launcher_config.list_wingmen(str(configs)) == [
-        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane", "key": "", "default": False}
+        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "plain_name": "Computer", "voice": "jane",
+         "key": "", "default": False}
     ]
 
     launcher_config.set_voice(str(configs), "Star Citizen/Computer.yaml", "en-tom")
@@ -180,3 +181,37 @@ def test_hands_free_listening_is_switched_in_the_settings_file(tmp_path):
     assert yaml.safe_load(settings.read_text(encoding="utf-8"))["voice_activation"] == {"enabled": True, "sensitivity": 0.5}
     launcher_config.set_hands_free(str(tmp_path), False)
     assert yaml.safe_load(settings.read_text(encoding="utf-8"))["voice_activation"]["enabled"] is False
+
+
+def test_a_wingman_is_renamed_with_its_file_and_picture(tmp_path):
+    import pytest
+    import yaml
+
+    from scripts import launcher_config
+
+    configs = tmp_path / "configs"
+    folder = configs / "Star Citizen"
+    folder.mkdir(parents=True)
+    for name in ("Computer", "ATC"):
+        (folder / f"{name}.yaml").write_text(yaml.safe_dump({"name": name, "prompt": "p"}), encoding="utf-8")
+    (folder / "Computer.png").write_bytes(b"picture")
+    (configs / "context.yaml").write_text(yaml.safe_dump({"deleted_template_wingmen": {}}), encoding="utf-8")
+    templates = tmp_path / "templates"
+    (templates / "Star Citizen").mkdir(parents=True)
+    (templates / "Star Citizen" / "Computer.template.yaml").write_text("name: Computer", encoding="utf-8")
+
+    new_file = launcher_config.rename_wingman(str(configs), "Star Citizen/Computer.yaml", " Jarvis ", str(templates))
+
+    assert new_file == "Star Citizen/Jarvis.yaml"
+    assert not (folder / "Computer.yaml").exists() and not (folder / "Computer.png").exists()
+    assert yaml.safe_load((folder / "Jarvis.yaml").read_text(encoding="utf-8")) == {"name": "Jarvis", "prompt": "p"}
+    assert (folder / "Jarvis.png").read_bytes() == b"picture"
+    # the shipped Computer must not come back on the next start
+    context = yaml.safe_load((configs / "context.yaml").read_text(encoding="utf-8"))
+    assert context["deleted_template_wingmen"] == {"Star Citizen": ["Computer"]}
+
+    with pytest.raises(ValueError):
+        launcher_config.rename_wingman(str(configs), "Star Citizen/Jarvis.yaml", "atc", str(templates))  # taken
+    with pytest.raises(ValueError):
+        launcher_config.rename_wingman(str(configs), "Star Citizen/Jarvis.yaml", "../x", str(templates))
+    assert (folder / "Jarvis.yaml").exists()

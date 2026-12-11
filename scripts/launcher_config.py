@@ -85,6 +85,7 @@ def list_wingmen(configs: str) -> list[dict]:
             wingmen.append({
                 "file": f"{folder}/{file}",
                 "name": f"{data.get('name') or file[:-5]} ({folder})",
+                "plain_name": str(data.get("name") or file[:-5]),
                 "voice": (data.get("pocket_tts") or {}).get("voice") or "",
                 "key": talk_key(data),
                 "default": bool(data.get("is_voice_activation_default")),
@@ -124,6 +125,63 @@ def set_talk_key(configs: str, wingman_file: str, key: str) -> None:
     data = _load(path)
     data["record_bindings"] = [{"device": "keyboard", "keys": [{"extended": False, "name": key, "scan_code": None}]}]
     _save(path, data)
+
+
+MAX_NAME_LENGTH = 30
+
+
+def clean_wingman_name(name: str) -> str:
+    """The name as Wingman accepts it (the same rule as its own rename), or ValueError."""
+    import re
+
+    cleaned = " ".join(str(name or "").split())
+    if not cleaned or len(cleaned) > MAX_NAME_LENGTH or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 -]*", cleaned):
+        raise ValueError("use letters, numbers, spaces and '-' only, starting with a letter or number")
+    return cleaned
+
+
+def rename_wingman(configs: str, wingman_file: str, new_name: str, templates: str | None = None) -> str:
+    """Gives a Wingman a new name, the way Wingman's own rename does: the name
+    inside its file, the file itself and its picture. Returns the new file.
+    The name is also what the Wingman is called by in hands-free mode."""
+    new_name = clean_wingman_name(new_name)
+    wingmen = {wingman["file"] for wingman in list_wingmen(configs)}
+    if wingman_file not in wingmen:
+        raise ValueError("unknown Wingman")
+    folder, old_file = wingman_file.split("/")
+    old_stem = old_file[: -len(".yaml")]
+    taken = {file.split("/")[1][: -len(".yaml")].lower() for file in wingmen if file.split("/")[0] == folder}
+    if new_name.lower() == old_stem.lower():
+        return wingman_file
+    if new_name.lower() in taken:
+        raise ValueError("another Wingman here already has this name")
+    old_path = os.path.join(configs, folder, old_file)
+    new_path = os.path.join(configs, folder, new_name + ".yaml")
+    data = _load(old_path)
+    data["name"] = new_name
+    _save(new_path, data)
+    os.remove(old_path)
+    old_picture = os.path.join(configs, folder, old_stem + ".png")
+    if os.path.isfile(old_picture):
+        os.replace(old_picture, os.path.join(configs, folder, new_name + ".png"))
+    # A Wingman that ships as a template would be created again under its old
+    # name on the next start: note the old name as deleted, like Wingman does.
+    templates = templates or os.path.join(ROOT, "templates", "configs")
+    context_path = os.path.join(configs, "context.yaml")
+    if os.path.isfile(context_path):
+        context = _load(context_path)
+        deleted = context.setdefault("deleted_template_wingmen", {}) or {}
+        names = list(deleted.get(folder) or [])
+        if os.path.isfile(os.path.join(templates, folder, old_stem + ".template.yaml")) and old_stem not in names:
+            names.append(old_stem)
+        names = [name for name in names if name != new_name]
+        if names:
+            deleted[folder] = names
+        else:
+            deleted.pop(folder, None)
+        context["deleted_template_wingmen"] = deleted
+        _save(context_path, context)
+    return f"{folder}/{new_name}.yaml"
 
 
 def set_voice(configs: str, wingman_file: str, voice: str) -> None:
@@ -314,7 +372,7 @@ def get_runner(configs: str, backend: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "set-key", "set-hands-free", "play-voice", "speak-voice", "get-runner"])
+    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "set-key", "rename", "set-hands-free", "play-voice", "speak-voice", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
     parser.add_argument("--service")
@@ -323,6 +381,7 @@ def main() -> int:
     parser.add_argument("--wingman", default="")
     parser.add_argument("--voice", default="")
     parser.add_argument("--key", default="")
+    parser.add_argument("--name", default="")
     parser.add_argument("--on", choices=["yes", "no"], default="no")
     parser.add_argument("--backend", choices=["cuda", "vulkan", "cpu"], default="vulkan")
     args = parser.parse_args()
@@ -340,6 +399,14 @@ def main() -> int:
         return 0 if speak_voice(configs, args.voice) else 1
     if args.action == "set-hands-free":
         set_hands_free(configs, args.on == "yes")
+    if args.action == "rename":
+        try:
+            new_file = rename_wingman(configs, args.wingman, args.name)
+        except ValueError as error:
+            sys.stdout.write(json.dumps({"error": str(error)}))
+            return 0
+        sys.stdout.write(json.dumps({"file": new_file}))
+        return 0
     if args.action == "set-key":
         try:
             set_talk_key(configs, args.wingman, args.key)
