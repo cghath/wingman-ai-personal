@@ -65,6 +65,7 @@ DEFAULT_SETTINGS = {
     # the next start: Wingman file -> voice.
     "pending_voices": {},
     "pending_keys": {},  # likewise for push-to-talk keys: Wingman file -> key
+    "pending_hands_free": "",  # likewise for hands-free listening: "on", "off" or "" (no change)
     "model_path": "",
     "port": 1240,
     "context": 32768,
@@ -478,6 +479,10 @@ def run_window() -> None:
                 for file, voice in pending.items():
                     config_tool("set-voice", "--wingman", str(file), "--voice", str(voice))
                 settings["pending_voices"] = {}
+            if settings.get("pending_hands_free") in ("on", "off"):
+                config_tool("set-hands-free", "--on", "yes" if settings["pending_hands_free"] == "on" else "no")
+                settings["pending_hands_free"] = ""
+                save_settings(settings)
             pending_keys = settings.get("pending_keys") or {}
             if pending_keys:
                 for file, key in pending_keys.items():
@@ -863,6 +868,26 @@ def run_window() -> None:
             "The key to hold while speaking, for the Wingman picked above. Pick one the game does not use. "
             "Empty: it is a key combination or a mouse or joystick button, set in the Wingman's file."
         ))  # fmt: skip
+        # Hands-free: Wingman listens all the time and answers who is called by name.
+        hands_free_now = bool(stored.get("hands_free"))
+        if settings.get("pending_hands_free") in ("on", "off"):
+            hands_free_now = settings["pending_hands_free"] == "on"
+        hands_free = tk.BooleanVar(value=hands_free_now)
+        hands_free_box = ttk.Checkbutton(frame, text="Listen all the time and answer when called by name",
+                                         variable=hands_free)  # fmt: skip
+        hands_free_note = (
+            'Say the name first: "Computer, landing gear". Sentences without a name are ignored. '
+            "The talk keys keep working. Shift+X mutes the microphone. Best with a headset."
+        )
+        if stored.get("hands_free_default"):
+            hands_free_note = (
+                f"{stored['hands_free_default']} is set as the default and answers everything you say, "
+                "also without its name. The talk keys keep working. Shift+X mutes the microphone."
+            )
+        if stored.get("missing"):
+            hands_free_box.configure(state="disabled")
+            hands_free_note = "Available after Wingman has been started once."
+        row(9, "Hands-free", hands_free_box, note=hands_free_note)
         frame.columnconfigure(1, weight=1)
 
         def save() -> None:
@@ -922,6 +947,10 @@ def run_window() -> None:
                     messagebox.showwarning("Settings", f"{clash} already uses {key.title()} as its talk key. "
                                            "Pick a different key for one of them.", parent=page)  # fmt: skip
                     return
+            hands_free_changed = not stored.get("missing") and hands_free.get() != hands_free_now
+            if hands_free_changed and running:
+                settings["pending_hands_free"] = "on" if hands_free.get() else "off"
+                say("Hands-free " + ("on" if hands_free.get() else "off") + " saved. It takes effect after Restart Wingman.")
             if changed_keys and running:
                 settings["pending_keys"] = {**settings.get("pending_keys", {}), **changed_keys}
                 say("New talk key saved. It takes effect after Restart Wingman.")
@@ -935,6 +964,10 @@ def run_window() -> None:
                     config_tool("set-voice", "--wingman", file, "--voice", voice)
                 for file, key in changed_keys.items():
                     config_tool("set-key", "--wingman", file, "--key", key)
+                if hands_free_changed:
+                    config_tool("set-hands-free", "--on", "yes" if hands_free.get() else "no")
+                    settings["pending_hands_free"] = ""
+                    save_settings(settings)
                 sync_config(game_path=game_path.get().strip())
                 if chosen == "local":
                     sync_config(port=new_port)

@@ -126,7 +126,7 @@ def test_a_wingman_gets_a_new_voice_and_only_known_ones(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher_config, "BUILTIN_VOICES", ("jane",))
     assert launcher_config.list_voices() == [{"name": "en-tom", "sample": True}, {"name": "jane", "sample": False}]
     assert launcher_config.list_wingmen(str(configs)) == [
-        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane", "key": ""}
+        {"file": "Star Citizen/Computer.yaml", "name": "Computer (Star Citizen)", "voice": "jane", "key": "", "default": False}
     ]
 
     launcher_config.set_voice(str(configs), "Star Citizen/Computer.yaml", "en-tom")
@@ -166,3 +166,17 @@ def test_a_talk_key_is_set_and_not_shared_within_a_folder(tmp_path):
         launcher_config.set_talk_key(configs, "Star Citizen/Computer.yaml", "delete")  # ATC has it
     with pytest.raises(ValueError):
         launcher_config.set_talk_key(configs, "Star Citizen/Computer.yaml", "w")  # not offered
+
+
+def test_hands_free_listening_is_switched_in_the_settings_file(tmp_path):
+    import yaml
+
+    from scripts import launcher_config
+
+    settings = tmp_path / "settings.yaml"
+    settings.write_text(yaml.safe_dump({"voice_activation": {"enabled": False, "sensitivity": 0.5}}), encoding="utf-8")
+
+    launcher_config.set_hands_free(str(tmp_path), True)
+    assert yaml.safe_load(settings.read_text(encoding="utf-8"))["voice_activation"] == {"enabled": True, "sensitivity": 0.5}
+    launcher_config.set_hands_free(str(tmp_path), False)
+    assert yaml.safe_load(settings.read_text(encoding="utf-8"))["voice_activation"]["enabled"] is False

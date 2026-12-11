@@ -87,6 +87,7 @@ def list_wingmen(configs: str) -> list[dict]:
                 "name": f"{data.get('name') or file[:-5]} ({folder})",
                 "voice": (data.get("pocket_tts") or {}).get("voice") or "",
                 "key": talk_key(data),
+                "default": bool(data.get("is_voice_activation_default")),
             })  # fmt: skip
     return wingmen
 
@@ -218,6 +219,11 @@ def get_values(configs: str) -> dict:
         "wingmen": list_wingmen(configs),
         "voices": list_voices(),
         "talk_keys": list(TALK_KEYS),
+        "hands_free": bool((settings.get("voice_activation") or {}).get("enabled")),
+        # A Wingman marked as default answers everything that names nobody.
+        "hands_free_default": next(
+            (wingman["name"] for wingman in list_wingmen(configs) if wingman.get("default")), ""
+        ),
     }
 
 
@@ -246,6 +252,17 @@ def set_service(configs: str, service: str, model: str, endpoint: str, key: str)
         secrets["local_llm" if service == CUSTOM else service] = key
         with open(secrets_path, "w", encoding="utf-8") as f:
             yaml.dump(secrets, f)
+
+
+def set_hands_free(configs: str, on: bool) -> None:
+    """Hands-free listening (Wingman's voice activation). A sentence is then
+    answered by the Wingman it names; push-to-talk keeps working."""
+    path = os.path.join(configs, "settings.yaml")
+    settings = _load(path)
+    voice_activation = settings.setdefault("voice_activation", {})
+    if bool(voice_activation.get("enabled")) != on:
+        voice_activation["enabled"] = on
+        _save(path, settings)
 
 
 def set_values(configs: str, game_path: str | None, port: int | None) -> None:
@@ -297,7 +314,7 @@ def get_runner(configs: str, backend: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "set-key", "play-voice", "speak-voice", "get-runner"])
+    parser.add_argument("action", choices=["get", "set", "set-service", "set-voice", "set-key", "set-hands-free", "play-voice", "speak-voice", "get-runner"])
     parser.add_argument("--game-path")
     parser.add_argument("--port", type=int)
     parser.add_argument("--service")
@@ -306,6 +323,7 @@ def main() -> int:
     parser.add_argument("--wingman", default="")
     parser.add_argument("--voice", default="")
     parser.add_argument("--key", default="")
+    parser.add_argument("--on", choices=["yes", "no"], default="no")
     parser.add_argument("--backend", choices=["cuda", "vulkan", "cpu"], default="vulkan")
     args = parser.parse_args()
     configs = config_dir()
@@ -320,6 +338,8 @@ def main() -> int:
         return 0 if play_voice(args.voice) else 1
     if args.action == "speak-voice":
         return 0 if speak_voice(configs, args.voice) else 1
+    if args.action == "set-hands-free":
+        set_hands_free(configs, args.on == "yes")
     if args.action == "set-key":
         try:
             set_talk_key(configs, args.wingman, args.key)
