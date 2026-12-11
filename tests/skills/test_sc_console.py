@@ -127,3 +127,15 @@ def test_own_face_pictures_follow_the_boost(tmp_path):
     assert healthy.size == (20, 24)
     assert healthy.getpixel((5, 5))[:3] == (0, 200, 0)
     assert worst.getpixel((5, 5))[:3] == (200, 0, 0)
+
+
+def test_the_monitor_asked_for_is_one_that_is_connected():
+    from skills.sc_console.main import wanted_monitor
+
+    assert wanted_monitor("next", 1, 2) == 2
+    assert wanted_monitor("other", 2, 2) == 1
+    assert wanted_monitor("two", 1, 3) == 2
+    assert wanted_monitor("3", 1, 3) == 3
+    assert wanted_monitor("main", 2, 2) == 1
+    assert wanted_monitor("three", 1, 2) is None  # not connected
+    assert wanted_monitor("left", 1, 2) is None

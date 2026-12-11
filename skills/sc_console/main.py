@@ -17,7 +17,10 @@ and never touches the game's memory or files.
 import asyncio
 import json
 import os
+import platform
 import time
+import urllib.parse
+import urllib.request
 from typing import TYPE_CHECKING
 
 from api.enums import SpeechPriority
@@ -33,6 +36,7 @@ if TYPE_CHECKING:
 PANEL_TITLE = "Console"
 TIMERS_FILE = "timers.json"
 CORNER_FILE = "corner.txt"
+MONITOR_FILE = "monitor.txt"
 # The user's own pictures for the boost dial's face: face_<row>_<column>.png.
 FACES_FOLDER = "faces"
 # Clockwise, for "move console" without a corner.
@@ -47,6 +51,30 @@ WAITING = {
     "incompatible": "The game sends telemetry in a shape this Wingman does not know.",
     "unavailable": "This build cannot read the game's telemetry.",
 }
+
+
+def monitor_count() -> int:
+    """How many monitors are connected. 1 where it cannot be asked."""
+    if platform.system() != "Windows":
+        return 1
+    try:
+        import ctypes
+
+        return max(1, int(ctypes.windll.user32.GetSystemMetrics(80)))  # SM_CMONITORS
+    except Exception:
+        return 1
+
+
+def wanted_monitor(said: str, current: int, count: int) -> int | None:
+    """The monitor number asked for: a number, a number word, "next" or
+    "other". None when it is not one of the connected monitors."""
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "first": 1, "second": 2, "third": 3, "fourth": 4,
+             "main": 1, "primary": 1}  # fmt: skip
+    said = str(said).strip().lower()
+    if said in ("next", "other"):
+        return current % count + 1
+    number = words.get(said) or (int(said) if said.isdigit() else 0)
+    return number if 1 <= number <= count else None
 
 
 class ScConsole(Skill):
@@ -68,6 +96,9 @@ class ScConsole(Skill):
     async def prepare(self) -> None:
         await super().prepare()
         self._timers = self._load_timers()
+        saved = self._monitor()
+        if saved > 1:  # a monitor chosen by voice earlier: the HUD starts on the one from the settings
+            await asyncio.to_thread(self._show_hud_on, saved)
         if not self._active:
             self._active = True
             self.wingman.run_in_thread(self._timer_worker)
@@ -225,6 +256,49 @@ class ScConsole(Skill):
         if self._subscription is None:
             return f"The console will open at the {spoken}."
         return f"Console moved to the {spoken}."
+
+    def _monitor(self) -> int:
+        """The monitor said last by voice, else the one from Wingman's settings."""
+        try:
+            with open(os.path.join(self.get_generated_files_dir(), MONITOR_FILE), encoding="utf-8") as f:
+                return max(1, int(f.read().strip()))
+        except (OSError, ValueError):
+            return max(1, int(getattr(self.settings.hud_server, "screen", 1) or 1))
+
+    def _show_hud_on(self, monitor: int) -> bool:
+        """Asks Wingman's overlay to draw on this monitor. Blocking: call it in a thread."""
+        hud = self.settings.hud_server
+        url = f"http://{hud.host}:{hud.port}/settings/update?" + urllib.parse.urlencode({"screen": monitor})
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, method="POST"), timeout=3) as response:
+                return response.status == 200
+        except Exception as e:
+            self.log.error(f"ScConsole: the overlay did not switch monitors: {e}", server_only=True)
+            return False
+
+    @command_action(
+        label="Move console to a monitor",
+        description="Moves the overlay, and the console with it, to another monitor: a number (1 is the main one), or next. Remembered.",
+        respond="speak",
+    )
+    async def move_console_monitor(self, monitor: str = "next") -> str:
+        count = await asyncio.to_thread(monitor_count)
+        if count < 2:
+            return "I only see one monitor."
+        current = min(self._monitor(), count)
+        wanted = wanted_monitor(monitor, current, count)
+        if wanted is None:
+            return f"There are {count} monitors. Say a number from one to {count}."
+        if wanted == current:
+            return f"The console is already on monitor {wanted}."
+        if not await asyncio.to_thread(self._show_hud_on, wanted):
+            return "The overlay did not switch monitors."
+        try:
+            with open(os.path.join(self.get_generated_files_dir(), MONITOR_FILE), "w", encoding="utf-8") as f:
+                f.write(str(wanted))
+        except OSError as e:
+            self.log.error(f"ScConsole: could not save the monitor: {e}", server_only=True)
+        return f"Console on monitor {wanted}."
 
     @command_action(
         label="Close console",

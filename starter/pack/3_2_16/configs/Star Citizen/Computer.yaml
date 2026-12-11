@@ -86,7 +86,9 @@ commands:
       release: true
   additional_context: All ship systems turned on and ready for takeoff
   category_id: 01120b29-2487-422e-82ff-6327eacbd7fe
-  description: Power the ship up from cold and make it ready to fly. This is what "get ready", "spin her up", "start the ship" and "ready for departure" mean. The ship stays on the pad; nothing takes off.
+  description: Power the ship up from cold and make it ready to fly. This is what
+    "get ready", "spin her up", "start the ship" and "ready for departure" mean. The
+    ship stays on the pad; nothing takes off.
   force_instant_activation: false
   instant_activation:
   - Flight Ready
@@ -102,7 +104,8 @@ commands:
   - mouse:
       button: middle
   category_id: 8483a2f5-5273-435f-82ee-561c5a485317
-  description: 'Step to the next operator mode of the seat: flight, weapons, scanning, mining.'
+  description: 'Step to the next operator mode of the seat: flight, weapons, scanning,
+    mining.'
   force_instant_activation: false
   instant_activation:
   - Next mode
@@ -124,7 +127,8 @@ commands:
       hotkey: alt gr
       release: true
   category_id: 8483a2f5-5273-435f-82ee-561c5a485317
-  description: 'Night vision in the helmet or cockpit: amplify what little light there is. Not the headlights.'
+  description: 'Night vision in the helmet or cockpit: amplify what little light there
+    is. Not the headlights.'
   force_instant_activation: false
   instant_activation:
   - Light amplification
@@ -175,7 +179,8 @@ commands:
   - keyboard:
       hotkey: alt+c
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: Hold the current speed without the throttle being touched, like cruise control in a car.
+  description: Hold the current speed without the throttle being touched, like cruise
+    control in a car.
   force_instant_activation: false
   instant_activation:
   - Cruise control
@@ -191,7 +196,8 @@ commands:
   - keyboard:
       hotkey: c
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: Let the ship drift instead of holding its heading, so the nose can point away from the direction of travel.
+  description: Let the ship drift instead of holding its heading, so the nose can
+    point away from the direction of travel.
   force_instant_activation: false
   instant_activation:
   - Couple
@@ -207,7 +213,8 @@ commands:
   - keyboard:
       hotkey: n
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: The landing gear alone. Lower it or raise it. Nothing else happens, the ship is not landed and no autopilot is engaged.
+  description: The landing gear alone. Lower it or raise it. Nothing else happens,
+    the ship is not landed and no autopilot is engaged.
   force_instant_activation: false
   instant_activation:
   - Gear down
@@ -254,7 +261,8 @@ commands:
       hold: 2.0
       hotkey: n
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: Hand the landing to the autopilot, which flies the ship down to the pad by itself. The speaker wants the ship landed, not the gear moved.
+  description: Hand the landing to the autopilot, which flies the ship down to the
+    pad by itself. The speaker wants the ship landed, not the gear moved.
   force_instant_activation: false
   instant_activation:
   - Auto land
@@ -270,7 +278,8 @@ commands:
       hotkey: alt+n
   additional_context: Contacting ATC for clearance
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: Open a channel to air traffic control without asking for anything specific yet.
+  description: Open a channel to air traffic control without asking for anything specific
+    yet.
   force_instant_activation: false
   instant_activation:
   - ATC
@@ -299,7 +308,9 @@ commands:
       hold: 2.0
       hotkey: b
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: 'Switch the ship between its master modes: quantum travel, navigation and combat. For a speaker asking to change mode generally, not for a specific system like shields or weapons.'
+  description: 'Switch the ship between its master modes: quantum travel, navigation
+    and combat. For a speaker asking to change mode generally, not for a specific
+    system like shields or weapons.'
   force_instant_activation: false
   instant_activation:
   - Change mode
@@ -319,7 +330,8 @@ commands:
       button: left
   additional_context: Energy burst fired, jump gate is opening
   category_id: 59907f6d-16e2-4bc5-8cb0-676ff78f94b0
-  description: Open a jump point to another star system. Not the in-system quantum jump.
+  description: Open a jump point to another star system. Not the in-system quantum
+    jump.
   force_instant_activation: false
   instant_activation:
   - Open jump gate
@@ -333,7 +345,8 @@ commands:
       button: left
       hold: 2.0
   category_id: d5d831d2-3990-41c8-afc3-c205c83f39b0
-  description: Spool the quantum drive and jump to the destination that is already marked. Travel across the system.
+  description: Spool the quantum drive and jump to the destination that is already
+    marked. Travel across the system.
   force_instant_activation: false
   instant_activation:
   - Engage
@@ -365,7 +378,8 @@ commands:
       hold: 2.0
       hotkey: n
   category_id: 4e9a4be4-a6e6-4052-9f5e-d84b2313cc33
-  description: Hand docking with a station or a larger ship to the autopilot. Docking, not landing on a surface or a pad.
+  description: Hand docking with a station or a larger ship to the autopilot. Docking,
+    not landing on a surface or a pad.
   force_instant_activation: false
   instant_activation:
   - Auto dock
@@ -394,7 +408,8 @@ commands:
   - keyboard:
       hotkey: '4'
   category_id: 05b98dde-b8b3-4bcc-85e5-50f60dfaa819
-  description: 'Step to the next ship that is currently shooting at us. Narrower than hostile: only the ones actually attacking right now.'
+  description: 'Step to the next ship that is currently shooting at us. Narrower than
+    hostile: only the ones actually attacking right now.'
   force_instant_activation: false
   instant_activation:
   - Cycle attacker
@@ -408,7 +423,8 @@ commands:
   - keyboard:
       hotkey: '5'
   category_id: 05b98dde-b8b3-4bcc-85e5-50f60dfaa819
-  description: Step to the next target that is hostile. Only enemies are stepped through, not everything in sight.
+  description: Step to the next target that is hostile. Only enemies are stepped through,
+    not everything in sight.
   force_instant_activation: false
   instant_activation:
   - Cycle hostile
@@ -424,7 +440,8 @@ commands:
   - keyboard:
       hotkey: tab
   category_id: 8878cd3f-e81d-4cc5-b2ed-dd9337b52456
-  description: 'Send a scanner pulse to find what is around: rocks worth mining, ships, wrecks, signatures.'
+  description: 'Send a scanner pulse to find what is around: rocks worth mining, ships,
+    wrecks, signatures.'
   force_instant_activation: false
   instant_activation:
   - Give me a ping
@@ -484,7 +501,8 @@ commands:
   - keyboard:
       hotkey: e
   category_id: 72be05a7-901f-4434-9f46-0e8e7d23b2f4
-  description: Turn the turret's gyro stabilisation on or off, so it stops drifting with the ship.
+  description: Turn the turret's gyro stabilisation on or off, so it stops drifting
+    with the ship.
   force_instant_activation: false
   instant_activation:
   - Gyro off
@@ -526,7 +544,8 @@ commands:
   - keyboard:
       hotkey: g
   category_id: a0479a7c-e43f-427c-b626-a1a6ca1a7aef
-  description: Switch the guns between gimballed aim, which follows the target, and fixed aim. About how the guns aim, not about powering them.
+  description: Switch the guns between gimballed aim, which follows the target, and
+    fixed aim. About how the guns aim, not about powering them.
   force_instant_activation: false
   instant_activation:
   - Fixed weapons
@@ -667,9 +686,11 @@ commands:
 - actions:
   - keyboard:
       hotkey: u
-  additional_context: Vehicles power generators turned off. Vehicle is without power now.
+  additional_context: Vehicles power generators turned off. Vehicle is without power
+    now.
   category_id: 58262631-2984-4bf0-99ee-f409a753df44
-  description: The ship's main power, everything at once. Not one of the individual systems.
+  description: The ship's main power, everything at once. Not one of the individual
+    systems.
   force_instant_activation: false
   instant_activation:
   - Main power
@@ -688,7 +709,8 @@ commands:
   - keyboard:
       hotkey: i
   category_id: 58262631-2984-4bf0-99ee-f409a753df44
-  description: Power to the thrusters, on or off. One of four separate power switches, and the one about moving.
+  description: Power to the thrusters, on or off. One of four separate power switches,
+    and the one about moving.
   force_instant_activation: false
   instant_activation:
   - Engines off
@@ -728,7 +750,8 @@ commands:
   - keyboard:
       hotkey: p
   category_id: 58262631-2984-4bf0-99ee-f409a753df44
-  description: Power to the weapons, on or off. Arming the guns, not firing them and not changing how they aim.
+  description: Power to the weapons, on or off. Arming the guns, not firing them and
+    not changing how they aim.
   force_instant_activation: false
   instant_activation:
   - Arm weapons
@@ -791,7 +814,8 @@ commands:
       hold: 3.0
       hotkey: i
   category_id: 90f81cd0-4aff-44cc-a4ef-43c73ec8d6e1
-  description: Take items from a body, a crate or a wreck. Someone else's things, not the player's own inventory.
+  description: Take items from a body, a crate or a wreck. Someone else's things,
+    not the player's own inventory.
   force_instant_activation: false
   instant_activation:
   - Loot
@@ -813,7 +837,8 @@ commands:
       hotkey: f4
       release: true
   category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
-  description: Store the current camera angle as view number one. Saving a view, not going to one.
+  description: Store the current camera angle as view number one. Saving a view, not
+    going to one.
   force_instant_activation: false
   instant_activation:
   - Save camera 1
@@ -835,7 +860,8 @@ commands:
       hotkey: f4
       release: true
   category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
-  description: Store the current camera angle as view number two. Saving a view, not going to one.
+  description: Store the current camera angle as view number two. Saving a view, not
+    going to one.
   force_instant_activation: false
   instant_activation:
   - Save camera 2
@@ -858,7 +884,8 @@ commands:
       hotkey: f4
       release: true
   category_id: 072f382d-9a38-49b6-9ad6-90a4adf7a9a4
-  description: Store the current camera angle as view number three. Saving a view, not going to one.
+  description: Store the current camera angle as view number three. Saving a view,
+    not going to one.
   force_instant_activation: false
   instant_activation:
   - Save camera 3
@@ -907,8 +934,12 @@ commands:
       hotkey: n
   - keyboard:
       hotkey: k
-  additional_context: Start-request sent to ATC, energy systems and engines turned on, Liftoff completed, landing gear retracted and VTOL disabled
-  description: 'The whole automated departure run as one macro: clearance, power, lift-off and gear, without the pilot doing any of it. Only when the speaker names the sequence itself or asks for the entire departure to be done for them. Wanting the ship made ready is Flight Ready, not this.'
+  additional_context: Start-request sent to ATC, energy systems and engines turned
+    on, Liftoff completed, landing gear retracted and VTOL disabled
+  description: 'The whole automated departure run as one macro: clearance, power,
+    lift-off and gear, without the pilot doing any of it. Only when the speaker names
+    the sequence itself or asks for the entire departure to be done for them. Wanting
+    the ship made ready is Flight Ready, not this.'
   force_instant_activation: false
   instant_activation:
   - Launch Sequence
@@ -931,8 +962,11 @@ commands:
       hotkey: i
   - keyboard:
       hotkey: u
-  additional_context: VTOL enabled, landing gear deployed, ship landed and engines and energy systems turned off. Touchdown and landing sequence complete
-  description: 'The whole automated arrival in one go: gear, approach and touchdown together. Only for a speaker who names the sequence itself or asks for everything to be done for them at once.'
+  additional_context: VTOL enabled, landing gear deployed, ship landed and engines
+    and energy systems turned off. Touchdown and landing sequence complete
+  description: 'The whole automated arrival in one go: gear, approach and touchdown
+    together. Only for a speaker who names the sequence itself or asks for everything
+    to be done for them at once.'
   force_instant_activation: false
   instant_activation:
   - Landing Sequence
@@ -1022,7 +1056,8 @@ commands:
       parameters:
         spot: search_box
       skill_name: ScSetRoute
-  description: 'Setup for the route skill: remember the mouse position as the starmap search box.'
+  description: 'Setup for the route skill: remember the mouse position as the starmap
+    search box.'
   force_instant_activation: true
   instant_activation:
   - Save search
@@ -1043,7 +1078,8 @@ commands:
       parameters:
         spot: first_result
       skill_name: ScSetRoute
-  description: 'Setup for the route skill: remember the mouse position as the starmap first result.'
+  description: 'Setup for the route skill: remember the mouse position as the starmap
+    first result.'
   force_instant_activation: true
   instant_activation:
   - Save first result
@@ -1059,7 +1095,8 @@ commands:
       parameters:
         spot: route_button
       skill_name: ScSetRoute
-  description: 'Setup for the route skill: remember the mouse position as the starmap route button.'
+  description: 'Setup for the route skill: remember the mouse position as the starmap
+    route button.'
   force_instant_activation: true
   instant_activation:
   - Save route button
@@ -2302,8 +2339,248 @@ commands:
       function_name: move_console
       parameters:
         corner: next
+- name: Move Console Next Monitor
+  description: 'Console: move the overlay to a monitor (next).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console to the other monitor
+  - Console to other monitor
+  - Console other monitor
+  - Console to the next monitor
+  - Console next monitor
+  - Console to the other screen
+  - Console other screen
+  - Console to the next screen
+  - Console next screen
+  - Move console to the other monitor
+  - Move console to other monitor
+  - Move console other monitor
+  - Move console to the next monitor
+  - Move console next monitor
+  - Move console to the other screen
+  - Move console other screen
+  - Move console to the next screen
+  - Move console next screen
+  - Move the console to the other monitor
+  - Move the console to other monitor
+  - Move the console other monitor
+  - Move the console to the next monitor
+  - Move the console next monitor
+  - Move the console to the other screen
+  - Move the console other screen
+  - Move the console to the next screen
+  - Move the console next screen
+  - Put the console to the other monitor
+  - Put the console to other monitor
+  - Put the console other monitor
+  - Put the console to the next monitor
+  - Put the console next monitor
+  - Put the console to the other screen
+  - Put the console other screen
+  - Put the console to the next screen
+  - Put the console next screen
+  - Put console to the other monitor
+  - Put console to other monitor
+  - Put console other monitor
+  - Put console to the next monitor
+  - Put console next monitor
+  - Put console to the other screen
+  - Put console other screen
+  - Put console to the next screen
+  - Put console next screen
+  - Switch console monitor
+  - Switch the console monitor
+  - Console switch monitor
+  - Switch monitors
+  - Switch monitor
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console_monitor
+      parameters:
+        monitor: next
+- name: Move Console Monitor One
+  description: 'Console: move the overlay to a monitor (1).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console to monitor one
+  - Console monitor one
+  - Console on monitor one
+  - Console to monitor 1
+  - Console monitor 1
+  - Console to screen one
+  - Console screen one
+  - Console to the main monitor
+  - Console main monitor
+  - Console to the first monitor
+  - Console first monitor
+  - Move console to monitor one
+  - Move console monitor one
+  - Move console on monitor one
+  - Move console to monitor 1
+  - Move console monitor 1
+  - Move console to screen one
+  - Move console screen one
+  - Move console to the main monitor
+  - Move console main monitor
+  - Move console to the first monitor
+  - Move console first monitor
+  - Move the console to monitor one
+  - Move the console monitor one
+  - Move the console on monitor one
+  - Move the console to monitor 1
+  - Move the console monitor 1
+  - Move the console to screen one
+  - Move the console screen one
+  - Move the console to the main monitor
+  - Move the console main monitor
+  - Move the console to the first monitor
+  - Move the console first monitor
+  - Put the console to monitor one
+  - Put the console monitor one
+  - Put the console on monitor one
+  - Put the console to monitor 1
+  - Put the console monitor 1
+  - Put the console to screen one
+  - Put the console screen one
+  - Put the console to the main monitor
+  - Put the console main monitor
+  - Put the console to the first monitor
+  - Put the console first monitor
+  - Put console to monitor one
+  - Put console monitor one
+  - Put console on monitor one
+  - Put console to monitor 1
+  - Put console monitor 1
+  - Put console to screen one
+  - Put console screen one
+  - Put console to the main monitor
+  - Put console main monitor
+  - Put console to the first monitor
+  - Put console first monitor
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console_monitor
+      parameters:
+        monitor: '1'
+- name: Move Console Monitor Two
+  description: 'Console: move the overlay to a monitor (2).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console to monitor two
+  - Console monitor two
+  - Console on monitor two
+  - Console to monitor 2
+  - Console monitor 2
+  - Console to screen two
+  - Console screen two
+  - Console to the second monitor
+  - Console second monitor
+  - Move console to monitor two
+  - Move console monitor two
+  - Move console on monitor two
+  - Move console to monitor 2
+  - Move console monitor 2
+  - Move console to screen two
+  - Move console screen two
+  - Move console to the second monitor
+  - Move console second monitor
+  - Move the console to monitor two
+  - Move the console monitor two
+  - Move the console on monitor two
+  - Move the console to monitor 2
+  - Move the console monitor 2
+  - Move the console to screen two
+  - Move the console screen two
+  - Move the console to the second monitor
+  - Move the console second monitor
+  - Put the console to monitor two
+  - Put the console monitor two
+  - Put the console on monitor two
+  - Put the console to monitor 2
+  - Put the console monitor 2
+  - Put the console to screen two
+  - Put the console screen two
+  - Put the console to the second monitor
+  - Put the console second monitor
+  - Put console to monitor two
+  - Put console monitor two
+  - Put console on monitor two
+  - Put console to monitor 2
+  - Put console monitor 2
+  - Put console to screen two
+  - Put console screen two
+  - Put console to the second monitor
+  - Put console second monitor
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console_monitor
+      parameters:
+        monitor: '2'
+- name: Move Console Monitor Three
+  description: 'Console: move the overlay to a monitor (3).'
+  force_instant_activation: true
+  is_system_command: false
+  instant_activation:
+  - Console to monitor three
+  - Console monitor three
+  - Console on monitor three
+  - Console to monitor 3
+  - Console monitor 3
+  - Console to screen three
+  - Console screen three
+  - Console to the third monitor
+  - Console third monitor
+  - Move console to monitor three
+  - Move console monitor three
+  - Move console on monitor three
+  - Move console to monitor 3
+  - Move console monitor 3
+  - Move console to screen three
+  - Move console screen three
+  - Move console to the third monitor
+  - Move console third monitor
+  - Move the console to monitor three
+  - Move the console monitor three
+  - Move the console on monitor three
+  - Move the console to monitor 3
+  - Move the console monitor 3
+  - Move the console to screen three
+  - Move the console screen three
+  - Move the console to the third monitor
+  - Move the console third monitor
+  - Put the console to monitor three
+  - Put the console monitor three
+  - Put the console on monitor three
+  - Put the console to monitor 3
+  - Put the console monitor 3
+  - Put the console to screen three
+  - Put the console screen three
+  - Put the console to the third monitor
+  - Put the console third monitor
+  - Put console to monitor three
+  - Put console monitor three
+  - Put console on monitor three
+  - Put console to monitor 3
+  - Put console monitor 3
+  - Put console to screen three
+  - Put console screen three
+  - Put console to the third monitor
+  - Put console third monitor
+  actions:
+  - skill_action:
+      skill_name: ScConsole
+      function_name: move_console_monitor
+      parameters:
+        monitor: '3'
 created_with_version: 3.2.16
-description: 'Your ship''s board computer. Controls all ship systems and executes commands.
+description: 'Your ship''s board computer. Controls all ship systems and executes
+  commands.
 
   '
 discoverable_mcps: []
@@ -2328,7 +2605,8 @@ name: Computer
 pocket_tts:
   voice: jane
 prompts:
-  backstory: 'Your name is "Computer" and you are the AI board computer of a spacecraft in the Star Citizen universe.
+  backstory: 'Your name is "Computer" and you are the AI board computer of a spacecraft
+    in the Star Citizen universe.
 
 
     **Communication Style:**
