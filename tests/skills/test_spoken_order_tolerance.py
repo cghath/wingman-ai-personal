@@ -39,3 +39,15 @@ def test_a_negated_order_is_not_a_fixed_phrase():
 def test_a_fixed_phrase_after_a_comma_matches():
     assert ("open", "console") in instant_candidates("Console, Open console.", "Computer")
     assert ("open", "console") not in instant_candidates("No, don't open console.", "Computer")
+
+
+def test_an_order_is_understood_after_the_wingmans_own_name():
+    from services.personal_build import without_wingman_name
+    from skills.sc_set_route.main import route_destination
+
+    # Hands-free, every order starts with the name, whatever the Wingman is called.
+    assert route_destination(without_wingman_name("Red Route to Gaslight.", "Red")) == "Gaslight"
+    assert route_destination(without_wingman_name("Hey Red, route to Orison", "Red")) == "Orison"
+    # A place that contains the name keeps it.
+    assert without_wingman_name("Route to Red Wind Linehaul", "Red") == "Route to Red Wind Linehaul"
+    assert without_wingman_name("Red.", "Red") == "Red."

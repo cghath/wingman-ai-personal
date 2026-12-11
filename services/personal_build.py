@@ -44,3 +44,22 @@ def skill_disabled(skill_module_or_folder: str) -> bool:
         skill_module_or_folder.replace("\\", "/").replace(".", "/").strip("/").split("/")
     )
     return any(part in DISABLED_SKILLS for part in parts)
+
+
+def without_wingman_name(transcript: str, name: str) -> str:
+    """The sentence without the Wingman's name in front of it: "Red, route to
+    Gaslight" -> "route to Gaslight". Hands-free, every order starts with the
+    name, whatever the Wingman is called, and the skills' own patterns know
+    none of them. Only a name at the very start (or after one word such as
+    "hey") is taken off: "Route to Red Wind" keeps its place name."""
+    import re
+
+    from services.name_match import find_name, words_of
+
+    found = find_name(words_of(transcript), name)
+    if found is None or found[0] > 1:
+        return transcript
+    words = list(re.finditer(r"[\w'-]+", transcript))
+    if found[1] >= len(words):
+        return transcript  # nothing but the name
+    return transcript[words[found[1]].start():]

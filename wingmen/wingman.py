@@ -711,12 +711,14 @@ class Wingman:
         # phrases cannot hold and a small model answers from memory ("already
         # set") instead of acting.
         if not instant_command_executed:
+            # Without the Wingman's own name in front: the skills' patterns do not know it.
+            order = personal_build.without_wingman_name(transcript, self.name)
             for skill in self.skills:
                 shortcut_handler = getattr(skill, "on_transcript_shortcut", None)
                 if shortcut_handler is None or not skill.is_prepared:
                     continue
                 try:
-                    shortcut = await shortcut_handler(transcript)
+                    shortcut = await shortcut_handler(order)
                 except Exception as e:
                     printr.print(
                         f"{skill.name}: transcript shortcut failed: {e}",
