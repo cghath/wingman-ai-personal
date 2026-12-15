@@ -189,14 +189,22 @@ class Tower:
         "Eva" for Ava and "Computa" for Computer, and an exact word match then
         sends the sentence to the wrong wingman or nowhere. Only the opening of
         the sentence is searched, that is where people put a name.
+
+        With two names in it, the first one is addressed and the other is what
+        the sentence is about: "Bob, call ATC" is an order to Bob, also when a
+        wingman called ATC is loaded. Only names heard at the same spot are
+        told apart by how close they sound.
         """
         words = words_of(text)
-        best: tuple[int, Wingman | None] = (10**6, None)
+        best: tuple[tuple[int, int], Wingman] | None = None
         for wingman in self.wingmen:
             found = find_name(words, wingman.config.name)
-            if found is not None and found[2] < best[0]:
-                best = (found[2], wingman)
-        return best[1]
+            if found is None:
+                continue
+            start, _end, distance = found
+            if best is None or (start, distance) < best[0]:
+                best = ((start, distance), wingman)
+        return best[1] if best else None
 
     def get_default_wingman(self) -> Wingman | None:
         """The wingman with the star: it answers what names nobody."""

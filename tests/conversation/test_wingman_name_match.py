@@ -58,3 +58,19 @@ def test_a_common_word_is_not_a_misheard_short_name():
     assert find_name(words_of("ATC, request landing"), "ATC") == (0, 1, 0)
     # A misspelling that is not a common word still counts.
     assert find_name(words_of("Eva, status report"), "Ava") is not None
+
+
+def test_the_first_name_is_addressed_when_there_are_two():
+    """The shipped second wingman is called ATC, and "call ATC" is an order."""
+    for names in (("ATC", "Bob"), ("Bob", "ATC")):
+        tower = tower_with(*names)
+        assert name_of(tower.get_wingman_from_text("Bob, call ATC.")) == "Bob"
+        assert name_of(tower.get_wingman_from_text("Bob ATC.")) == "Bob"
+        assert name_of(tower.get_wingman_from_text("Hey Bop, contact ATC")) == "Bob"
+        assert name_of(tower.get_wingman_from_text("ATC, this is Bob")) == "ATC"
+        assert name_of(tower.get_wingman_from_text("ATC, request landing")) == "ATC"
+
+
+def test_names_at_the_same_spot_are_told_apart_by_sound():
+    tower = tower_with("Ava", "Eva")
+    assert name_of(tower.get_wingman_from_text("Eva, status report")) == "Eva"

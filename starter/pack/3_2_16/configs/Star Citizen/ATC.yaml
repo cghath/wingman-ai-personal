@@ -4,11 +4,27 @@ commands:
       hotkey: alt+n
   description: Call the tower and ask for clearance to land. A radio call; nothing
     on the ship moves and no landing happens by itself.
+  instant_activation:
+  - Permission to land
+  - Request landing
+  - Request landing permission
+  - Request permission to land
+  - Requesting landing
+  - Requesting permission to land
   name: Request Landing Permission
 - actions:
   - keyboard:
       hotkey: alt+n
   description: Call the tower and ask for clearance to take off.
+  instant_activation:
+  - Permission to take off
+  - Request departure
+  - Request permission to take off
+  - Request take off
+  - Request takeoff
+  - Requesting departure
+  - Requesting take off
+  - Requesting takeoff
   name: Request Departure
 - actions:
   - keyboard:
@@ -16,6 +32,19 @@ commands:
   additional_context: Contacting ATC for clearance
   description: Open a channel to air traffic control without asking for anything specific
     yet.
+  instant_activation:
+  - ATC
+  - Call ATC
+  - Call the tower
+  - Contact ATC
+  - Contact the tower
+  - Hail ATC
+  - Hail the tower
+  - Open hangar doors
+  - Open the hangar
+  - Open the hangar doors
+  - Request clearance
+  - Request hangar
   name: Contact ATC
 created_with_version: 3.2.16
 description: 'Air Traffic Controller for Star Citizen. Manages spacecraft traffic,
