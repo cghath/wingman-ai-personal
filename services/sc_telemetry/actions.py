@@ -39,6 +39,11 @@ ALLOWED: dict[str, str] = {
     "v_weapon_pip_set_lead": "Lead pip.",
     "v_weapon_pip_set_lag": "Lag pip.",
     "v_weapon_pip_toggle_lead_lag": "Pip switched.",
+    # The key for this is the fire button held down: outside navigation mode that fires the guns.
+    "v_toggle_qdrive_engagement": "Quantum drive engaged.",
+    "v_master_mode_set_nav": "Navigation mode.",
+    "v_master_mode_set_scm": "Combat mode.",
+    "v_master_mode_cycle": "Master mode switched.",
 }
 
 REFUSALS = {
