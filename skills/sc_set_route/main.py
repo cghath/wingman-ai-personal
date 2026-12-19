@@ -380,7 +380,7 @@ class ScSetRoute(Skill):
         self._restore_clipboard(previous_clipboard)
 
         self._click_at(positions["first_result"])
-        time.sleep(self._number("route_pause", 6.0))
+        time.sleep(self._number("route_pause", 4.0))
         self._debug_shot("2-before-set-route")
 
         self._click_at(positions["route_button"])
