@@ -2,6 +2,11 @@
 
 Missing fields read as their defaults (false, 0), because the stream leaves out default values. Values the game never
 fills (doors, presets, quantum fuel, manufacturer) are not reported as if they worked. Rules: the field-test report.
+
+Star Citizen 5.0 added shields, hull health, master mode and quantum travel to the ship, location, tracked contract,
+crime stat and operator mode to the pilot, and a `game` frame (state, performance, network, server). Each of those
+parts carries `sent`, or is None, when the game left it out: a 4.10 game, or a 5.0 one that does not fill it, must
+not read as "shields at zero". What the 5.0 values look like in play has not been field-tested yet.
 """
 from __future__ import annotations
 
@@ -44,6 +49,82 @@ def _fraction(current: float, maximum: float) -> float:
     return current / maximum if maximum > 0 else 0.0
 
 
+def _name(location: dict | None) -> str:
+    """A LocationName as text: its display name, else its id."""
+    location = location or {}
+    return str(location.get("display_name") or location.get("id") or "")
+
+
+def _optional_float(block: dict, key: str) -> float | None:
+    return float(block[key]) if key in block else None
+
+
+def _location(location: dict | None) -> dict | None:
+    if location is None:
+        return None
+    return {
+        # In the order the game sends them; which end is the star system is not field-tested.
+        "names": [name for name in map(_name, location.get("hierarchy", [])) if name],
+        "jurisdiction": _name(location.get("jurisdiction")),
+        "armistice": bool(location.get("armistice_zone", False)),
+    }
+
+
+def _contract(contract: dict | None) -> dict | None:
+    details = (contract or {}).get("details")
+    if details is None:
+        return None
+    return {
+        "id": details.get("contract_id", ""),
+        "title": details.get("title", ""),
+        "giver": details.get("giver_name", ""),
+        "objective": (details.get("current_objective") or {}).get("text", ""),
+        "objectives_completed": int(details.get("objectives_completed", 0)),
+        "objectives_total": int(details.get("objectives_total", 0)),
+        "ends_at_unix_ms": int(details["ends_at_unix_ms"]) if "ends_at_unix_ms" in details else None,
+        "revision": int(contract.get("revision", 0)),
+    }
+
+
+def _game(game: dict | None) -> dict | None:
+    if game is None:
+        return None
+    debug = game.get("debug")
+    out = {
+        "state": _enum(game.get("state"), "GAME_STATE_"),
+        "menu_open": bool(game.get("menu_open", False)),
+        "mode": game.get("game_mode", ""),
+        "performance_sent": debug is not None,
+    }
+    if debug is not None:
+        vram, network, server = debug.get("vram"), debug.get("network"), debug.get("server")
+        out |= {
+            "fps": float(debug.get("fps", 0.0)),
+            "frame_time_ms": float(debug.get("frame_time_ms", 0.0)),
+            "main_thread_ms": float(debug.get("main_thread_ms", 0.0)),
+            "render_thread_ms": float(debug.get("render_thread_ms", 0.0)),
+            "gpu_ms": _optional_float(debug, "gpu_ms"),
+            "vram_used_mb": int(vram.get("used_mb", 0)) if vram is not None else None,
+            "vram_budget_mb": int(vram.get("budget_mb", 0)) if vram is not None else None,
+            "network": None if network is None else {
+                "ping_ms": float(network.get("ping_ms", 0.0)),
+                "packet_loss_percent": float(network.get("packet_loss_percent", 0.0)),
+                "bits_per_second_in": int(network.get("bits_per_second_in", 0)),
+                "bits_per_second_out": int(network.get("bits_per_second_out", 0)),
+            },
+            "server": None if server is None else {
+                "fps": float(server.get("fps", 0.0)),
+                "min_frame_time_ms": float(server.get("min_frame_time_ms", 0.0)),
+                "max_frame_time_ms": float(server.get("max_frame_time_ms", 0.0)),
+                "hitch_count": int(server.get("hitch_count", 0)),
+            },
+            "universe_time_unix_ms": int(debug.get("universe_time_unix_ms", 0)),
+            "shard_id": debug.get("shard_id", ""),
+            "shard_name": debug.get("shard_name", ""),
+        }
+    return out
+
+
 def _player(actor: dict | None) -> dict | None:
     if actor is None:
         return None
@@ -70,6 +151,12 @@ def _player(actor: dict | None) -> dict | None:
         "outside_temperature": float((env or {}).get("external_temperature", 0.0)),
         "radiation": float((env or {}).get("ambient_radiation_rate", 0.0)),
         "breathable": bool((env or {}).get("breathable_atmosphere", False)),
+        # Star Citizen 5.0.
+        "operator_mode": _enum(state.get("operator_mode"), "ACTOR_OPERATOR_MODE_"),
+        "player_name": state.get("player_name", ""),
+        "crime_stat": int(state.get("crime_stat", 0)),
+        "location": _location(state.get("location")),
+        "contract": _contract(state.get("tracked_contract")),
     }
 
 
@@ -92,6 +179,7 @@ def _vehicle(vehicle: dict | None) -> dict | None:
     flight_state = flight.get("state", {})
     settings = flight.get("settings", {})
     lights = state.get("annunciators", {})
+    shields, mode, quantum = state.get("shields"), state.get("master_mode"), state.get("quantum_travel")
     return {
         "name": name,
         "instance_id": _instance(name)[1],
@@ -127,6 +215,20 @@ def _vehicle(vehicle: dict | None) -> dict | None:
         | {key: bool(settings.get(key, False)) for key in FLAG_SETTINGS},
         "power": {flag: bool(state.get("power", {}).get(flag, False)) for flag in POWER_FLAGS},
         "lights": {light: _enum(lights.get(light), "ANNUNCIATOR_STATE_") for light in LIGHTS},
+        # Star Citizen 5.0. `sent` False (or health None): the game did not send the part, nothing is known.
+        "shields": {"sent": shields is not None, "level": float((shields or {}).get("level", 0.0)),
+                    "faces": [float(face) for face in (shields or {}).get("faces", [])]},
+        "health": _optional_float(state, "health"),
+        "master_mode": {"sent": mode is not None,
+                        "mode": _enum((mode or {}).get("mode"), "VEHICLE_MASTER_MODE_"),
+                        "spooled": bool((mode or {}).get("spooled", False))},
+        "quantum": {"sent": quantum is not None,
+                    "state": _enum((quantum or {}).get("state"), "QUANTUM_TRAVEL_STATE_"),
+                    "spool": float((quantum or {}).get("spool_ratio", 0.0)),
+                    "calibration": float((quantum or {}).get("calibration_ratio", 0.0)),
+                    "destination": _name((quantum or {}).get("destination")),
+                    "eta_seconds": _optional_float(quantum or {}, "eta_seconds"),
+                    "remaining_distance_m": _optional_float(quantum or {}, "remaining_distance_m")},
     }
 
 
@@ -176,6 +278,8 @@ def normalize(frame: dict) -> dict:
         "game_events": _section(
             lambda events: [_enum(e.get("type"), "GAME_EVENT_TYPE_") for e in (events or {}).get("events", [])],
             frame.get("events"), broken, "events") or [],
+        "game": _section(_game, frame.get("game"), broken, "game"),
+        "sequence": int((frame.get("header") or {}).get("sequence", 0)),
         "broken": broken,
         "derived": {
             "in_planet_frame": in_planet,

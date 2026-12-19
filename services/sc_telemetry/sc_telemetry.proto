@@ -1,7 +1,8 @@
-// Star Citizen 4.10.2 game telemetry API, rebuilt from the FileDescriptorProto blobs embedded in
+// Star Citizen 5.0.205 game telemetry API, rebuilt from the FileDescriptorProto blobs embedded in
 // Bin64\StarCitizen.exe (sc/game/telemetry/v1/types.proto + api.proto). Field numbers and names are
 // exact; `optional` marks the fields the game declares as proto3 optional (synthetic `_x` oneofs).
-// Source listing: ../SC_TELEMETRY_API_4.10.2.proto.txt
+// Wingman only ever calls TelemetryStream. TriggerGameAction and ListTriggerableActions (new in 5.0)
+// are listed because the game declares them; nothing in Wingman calls them.
 syntax = "proto3";
 
 package sc.game.telemetry.v1;
@@ -22,6 +23,13 @@ enum VehicleType {
   VEHICLE_TYPE_BOAT = 4;
 }
 
+enum VehicleMasterMode {
+  VEHICLE_MASTER_MODE_UNSPECIFIED = 0;
+  VEHICLE_MASTER_MODE_NAVIGATION = 1;
+  VEHICLE_MASTER_MODE_SCM = 2;
+  VEHICLE_MASTER_MODE_STEALTH = 3;
+}
+
 enum ActorLocomotionState {
   ACTOR_LOCOMOTION_STATE_UNSPECIFIED = 0;
   ACTOR_LOCOMOTION_STATE_ON_FOOT = 1;
@@ -34,6 +42,47 @@ enum ActorCrewRole {
   ACTOR_CREW_ROLE_PILOT = 1;
   ACTOR_CREW_ROLE_GUNNER = 2;
   ACTOR_CREW_ROLE_CREW = 3;
+}
+
+enum ActorOperatorMode {
+  ACTOR_OPERATOR_MODE_UNSPECIFIED = 0;
+  ACTOR_OPERATOR_MODE_INACTIVE = 1;
+  ACTOR_OPERATOR_MODE_FLIGHT = 2;
+  ACTOR_OPERATOR_MODE_COMBAT = 3;
+  ACTOR_OPERATOR_MODE_TURRET = 4;
+  ACTOR_OPERATOR_MODE_MISSILE = 5;
+  ACTOR_OPERATOR_MODE_SCANNING = 6;
+  ACTOR_OPERATOR_MODE_MINING = 7;
+  ACTOR_OPERATOR_MODE_QUANTUM_NAVIGATION = 8;
+  ACTOR_OPERATOR_MODE_REFUEL = 9;
+  ACTOR_OPERATOR_MODE_SALVAGE = 11;
+}
+
+enum QuantumTravelState {
+  QUANTUM_TRAVEL_STATE_UNSPECIFIED = 0;
+  QUANTUM_TRAVEL_STATE_OFF = 1;
+  QUANTUM_TRAVEL_STATE_IDLE = 2;
+  QUANTUM_TRAVEL_STATE_ALIGNING = 3;
+  QUANTUM_TRAVEL_STATE_TRAVELING = 4;
+  QUANTUM_TRAVEL_STATE_COOLDOWN = 5;
+}
+
+enum GameState {
+  GAME_STATE_UNSPECIFIED = 0;
+  GAME_STATE_FRONT_END = 1;
+  GAME_STATE_LOADING = 2;
+  GAME_STATE_IN_GAME = 3;
+}
+
+enum TriggerGameActionStatus {
+  TRIGGER_GAME_ACTION_STATUS_UNSPECIFIED = 0;
+  TRIGGER_GAME_ACTION_STATUS_OK = 1;
+  TRIGGER_GAME_ACTION_STATUS_UNKNOWN_ACTION = 2;
+  TRIGGER_GAME_ACTION_STATUS_MAP_INACTIVE = 3;
+  TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED = 4;
+  TRIGGER_GAME_ACTION_STATUS_FAILED = 5;
+  TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED = 6;
+  TRIGGER_GAME_ACTION_STATUS_FILTERED = 7;
 }
 
 message Availability {
@@ -52,11 +101,13 @@ message VehicleDoorState {
     DOOR_OPEN_STATE_OPENED = 1;
     DOOR_OPEN_STATE_CLOSED = 2;
   }
+
   enum DoorLockState {
     DOOR_LOCK_STATE_UNSPECIFIED = 0;
     DOOR_LOCK_STATE_UNLOCKED = 1;
     DOOR_LOCK_STATE_LOCKED = 2;
   }
+
   DoorOpenState open_state = 1;
   DoorLockState lock_state = 2;
 }
@@ -99,10 +150,10 @@ message VehicleFlight {
 message VehicleFlightInstruments {
   float speed = 1;
   float hydrogen_fuel = 2;
-  float quantum_fuel = 3;
+  optional float quantum_fuel = 3;
   optional Gauge g_meter = 4;
   VehicleThrusterBoost boost = 5;
-  float altitude = 6;
+  optional float altitude = 6;
   float radar_altitude = 7;
   float vertical_speed_indicator = 8;
   float atmospheric_density = 9;
@@ -138,6 +189,7 @@ message VehicleAnnunciator {
     ANNUNCIATOR_STATE_MAJOR_FLASHING = 5;
     ANNUNCIATOR_STATE_MAJOR_ON = 6;
   }
+
   AnnunciatorState pwr = 1;
   AnnunciatorState wpn = 2;
   AnnunciatorState thr = 3;
@@ -150,6 +202,16 @@ message VehicleAnnunciator {
   AnnunciatorState misl = 10;
 }
 
+message VehicleShields {
+  float level = 1;
+  repeated float faces = 2;
+}
+
+message VehicleMasterModeState {
+  VehicleMasterMode mode = 1;
+  bool spooled = 2;
+}
+
 message VehicleState {
   string name = 1;
   string class_name = 2;
@@ -160,6 +222,10 @@ message VehicleState {
   optional VehicleAnnunciator annunciators = 7;
   optional VehicleFlight flight = 8;
   optional VehiclePowerState power = 9;
+  optional VehicleShields shields = 10;
+  optional float health = 11;
+  optional VehicleMasterModeState master_mode = 12;
+  optional VehicleQuantumTravel quantum_travel = 13;
 }
 
 message VehicleFrame {
@@ -190,6 +256,7 @@ message Countermeasures {
     COUNTERMEASURE_TYPE_DECOY = 1;
     COUNTERMEASURE_TYPE_NOISE = 2;
   }
+
   CountermeasureType type = 1;
   uint32 amount = 2;
 }
@@ -212,6 +279,7 @@ message GameEvent {
     GAME_EVENT_TYPE_ACTOR_RESPAWN = 5;
     GAME_EVENT_TYPE_ACTOR_DOWNED = 6;
   }
+
   GameEventType type = 1;
 }
 
@@ -237,6 +305,26 @@ message ForceFeedbackFrame {
   float stick_shaker = 5;
 }
 
+message LocationName {
+  string id = 1;
+  string display_name = 2;
+}
+
+message ActorLocation {
+  repeated LocationName hierarchy = 1;
+  optional LocationName jurisdiction = 2;
+  bool armistice_zone = 3;
+}
+
+message VehicleQuantumTravel {
+  QuantumTravelState state = 1;
+  float spool_ratio = 2;
+  float calibration_ratio = 3;
+  optional LocationName destination = 4;
+  optional float eta_seconds = 5;
+  optional double remaining_distance_m = 6;
+}
+
 message ActorVitals {
   Gauge health = 1;
   Gauge oxygen = 2;
@@ -255,11 +343,35 @@ message ActorEnvironment {
   bool breathable_atmosphere = 3;
 }
 
+message ContractObjective {
+  string text = 1;
+}
+
+message ContractDetails {
+  string contract_id = 1;
+  string title = 2;
+  string giver_name = 3;
+  optional ContractObjective current_objective = 4;
+  uint32 objectives_completed = 5;
+  uint32 objectives_total = 6;
+  optional int64 ends_at_unix_ms = 7;
+}
+
+message ActorContract {
+  uint32 revision = 1;
+  optional ContractDetails details = 2;
+}
+
 message ActorState {
   ActorLocomotionState locomotion = 1;
   ActorCrewRole crew_role = 2;
   string seat_name = 3;
   int64 uec_balance = 4;
+  optional ActorOperatorMode operator_mode = 5;
+  optional ActorLocation location = 6;
+  optional ActorContract tracked_contract = 7;
+  uint32 crime_stat = 8;
+  string player_name = 9;
 }
 
 message ActorFrame {
@@ -272,17 +384,88 @@ message TurretFrame {
   bool light_amplification = 1;
 }
 
+message FrameHeader {
+  uint64 sequence = 1;
+  int64 game_time_unix_ms = 2;
+}
+
+message VideoMemory {
+  uint32 used_mb = 1;
+  uint32 budget_mb = 2;
+}
+
+message NetworkStats {
+  float ping_ms = 1;
+  float packet_loss_percent = 2;
+  uint32 bits_per_second_in = 3;
+  uint32 bits_per_second_out = 4;
+}
+
+message ServerPerformance {
+  float fps = 1;
+  float min_frame_time_ms = 2;
+  float max_frame_time_ms = 3;
+  uint32 hitch_count = 4;
+}
+
+message GameDebugInfo {
+  float fps = 1;
+  float frame_time_ms = 2;
+  float main_thread_ms = 3;
+  float render_thread_ms = 4;
+  optional float gpu_ms = 5;
+  optional VideoMemory vram = 6;
+  optional NetworkStats network = 7;
+  optional ServerPerformance server = 8;
+  int64 universe_time_unix_ms = 9;
+  optional string shard_id = 10;
+  optional string shard_name = 11;
+}
+
+message GameFrame {
+  GameState state = 1;
+  bool menu_open = 2;
+  string game_mode = 3;
+  optional GameDebugInfo debug = 5;
+}
+
 message TelemetryStreamRequest {}
 
 message TelemetryStreamResponse {
+  FrameHeader header = 1;
   VehicleFrame vehicle = 3;
   WeaponsFrame weapons = 4;
   EventsFrame events = 5;
   ActorFrame actor = 6;
   ForceFeedbackFrame force_feedback = 7;
   TurretFrame turret = 8;
+  GameFrame game = 9;
+}
+
+message TriggerGameActionRequest {
+  string action_name = 1;
+  optional uint32 hold_ms = 2;
+}
+
+message TriggerGameActionResponse {
+  TriggerGameActionStatus status = 1;
+  string message = 2;
+}
+
+message ListTriggerableActionsRequest {}
+
+message TriggerableAction {
+  string action_name = 1;
+  string category = 2;
+  bool holdable = 3;
+}
+
+message ListTriggerableActionsResponse {
+  repeated TriggerableAction actions = 1;
 }
 
 service GameTelemetryService {
   rpc TelemetryStream(TelemetryStreamRequest) returns (stream TelemetryStreamResponse);
+  rpc TriggerGameAction(TriggerGameActionRequest) returns (TriggerGameActionResponse);
+  rpc ListTriggerableActions(ListTriggerableActionsRequest) returns (ListTriggerableActionsResponse);
 }

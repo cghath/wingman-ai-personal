@@ -105,6 +105,107 @@ def _warnings(lights: dict) -> list[str]:
             if (meaning := meanings.get(lights.get(light, "")))]
 
 
+def _percent(value: float) -> str:
+    """A 0..1 ratio as a percentage. A value above 1 is taken as a percentage already."""
+    return f"{(value * 100 if value <= 1.0 else value):.0f}%"
+
+
+def _distance(metres: float) -> str:
+    if metres >= 1e9:
+        return f"{metres / 1e9:,.1f} million km"
+    if metres >= 1e4:
+        return f"{metres / 1e3:,.0f} km"
+    return f"{metres:,.0f} m"
+
+
+def _duration(seconds: float) -> str:
+    seconds = max(0, round(seconds))
+    return f"{seconds // 60} min {seconds % 60} s" if seconds >= 60 else f"{seconds} s"
+
+
+def _ship_5_0(vehicle: dict) -> list[str]:
+    """Shields, hull, master mode and quantum travel: sent by Star Citizen 5.0 and later only."""
+    lines = []
+    shields, health = vehicle.get("shields") or {}, vehicle.get("health")
+    parts = []
+    if shields.get("sent"):
+        faces = shields.get("faces") or []
+        parts.append("shields " + _percent(shields["level"])
+                     + (f" (faces {', '.join(_percent(face) for face in faces)})" if len(faces) > 1 else ""))
+    if health is not None:
+        parts.append("hull " + _percent(health))
+    if parts:
+        lines.append(", ".join(parts).capitalize() + ".")
+    mode = vehicle.get("master_mode") or {}
+    if mode.get("sent") and mode["mode"] != "unspecified":
+        lines.append(f"Master mode {mode['mode'].replace('_', ' ')}"
+                     + (", quantum drive spooled" if mode["spooled"] else "") + ".")
+    quantum = vehicle.get("quantum") or {}
+    if quantum.get("sent") and quantum["state"] not in ("unspecified", "off"):
+        text = f"Quantum drive {quantum['state'].replace('_', ' ')}"
+        if quantum["destination"]:
+            text += f", destination {quantum['destination']}"
+        if quantum["eta_seconds"] is not None:
+            text += f", arriving in {_duration(quantum['eta_seconds'])}"
+        if quantum["remaining_distance_m"] is not None:
+            text += f", {_distance(quantum['remaining_distance_m'])} to go"
+        lines.append(text + ".")
+    return lines
+
+
+def _player_5_0(player: dict) -> list[str]:
+    """Location, crime stat, operator mode and the tracked contract: Star Citizen 5.0 and later only."""
+    lines = []
+    location = player.get("location")
+    if location and (location["names"] or location["jurisdiction"]):
+        text = "Location: " + (" > ".join(location["names"]) or "unnamed")
+        if location["jurisdiction"]:
+            text += f" (jurisdiction {location['jurisdiction']})"
+        lines.append(text + (", armistice zone." if location["armistice"] else "."))
+    if location is not None:
+        lines.append(f"Crime stat {player.get('crime_stat', 0)}.")
+    mode = player.get("operator_mode", "unspecified")
+    if mode not in ("unspecified", "inactive"):
+        lines.append(f"Operator mode {mode.replace('_', ' ')}.")
+    contract = player.get("contract")
+    if contract and contract["title"]:
+        text = f"Tracked contract: {contract['title']}"
+        if contract["giver"]:
+            text += f" (from {contract['giver']})"
+        if contract["objective"]:
+            text += f": {contract['objective']}"
+        if contract["objectives_total"]:
+            text += f" ({contract['objectives_completed']}/{contract['objectives_total']} objectives)"
+        lines.append(text + ".")
+    return lines
+
+
+def game_summary(state: dict) -> str:
+    """Frame rate, network and server: Star Citizen 5.0 and later only."""
+    game = state.get("game")
+    if not game:
+        return "This game version sends no performance or server data (Star Citizen 5.0 and later do)."
+    lines = [f"Game {game['state'].replace('_', ' ')}" + (f", mode {game['mode']}" if game["mode"] else "")
+             + (", a menu is open" if game["menu_open"] else "") + "."]
+    if not game["performance_sent"]:
+        lines.append("No performance data in the stream right now.")
+        return "\n".join(lines)
+    text = f"Frame rate {game['fps']:.0f} fps ({game['frame_time_ms']:.1f} ms a frame)"
+    if game["vram_used_mb"] is not None:
+        text += f", graphics memory {game['vram_used_mb']:,} of {game['vram_budget_mb']:,} MB"
+    lines.append(text + ".")
+    network = game["network"]
+    if network:
+        lines.append(f"Ping {network['ping_ms']:.0f} ms, packet loss {network['packet_loss_percent']:.1f}%.")
+    server = game["server"]
+    if server:
+        lines.append(f"Server {server['fps']:.0f} fps, worst frame {server['max_frame_time_ms']:.0f} ms, "
+                     f"{server['hitch_count']} hitches.")
+    if game["shard_name"] or game["shard_id"]:
+        lines.append(f"Shard {game['shard_name'] or game['shard_id']}. The game does not send a player count.")
+    return "\n".join(lines)
+
+
 def ship_summary(state: dict) -> str:
     vehicle = state.get("vehicle")
     player = state.get("player") or {}
@@ -141,6 +242,7 @@ def ship_summary(state: dict) -> str:
     lines.append("Power: " + ("all on" if not off else "off: " + ", ".join(off)) + ".")
     warnings = _warnings(vehicle["lights"])
     lines.append("Warnings: " + (", ".join(warnings) if warnings else "none") + ".")
+    lines += _ship_5_0(vehicle)
     weapons = state.get("weapons")
     if weapons:
         ready = sum(1 for w in weapons["weapons"] if w["ready"])
@@ -171,4 +273,5 @@ def player_summary(state: dict) -> str:
                      + ("breathable" if player["breathable"] else "NOT breathable")
                      + f", gravity {player['gravity']:.1f} g.")
     lines.append(f"Wallet {player['uec_balance']:,} aUEC.")
+    lines += _player_5_0(player)
     return "\n".join(lines)

@@ -1,6 +1,6 @@
 # Star Citizen telemetry
 
-Star Citizen (4.10.2 and later) has a local, read-only gRPC server for its own telemetry. Core reads it
+Star Citizen (4.10.2 and later; more since 5.0) has a local, read-only gRPC server for its own telemetry. Core reads it
 (`services/sc_telemetry`) and hands the ship's and the pilot's state to skills through `self.wingman.sc_telemetry`.
 Star Citizen Events reacts to it, next to the game log, and its `star_citizen_status` tool answers about the ship
 and the pilot.
@@ -23,6 +23,23 @@ On Windows the game inherits the variable from the RSI Launcher, which reads the
 The setting (Settings > Star Citizen > Star Citizen telemetry) sets the user variable when it is on and removes it
 when it is off, but only if Wingman set it: a variable set by hand stays. Either way the launcher must be quit
 completely (tray icon too) and started again.
+
+## Star Citizen 5.0
+
+The schema is the one built into 5.0.205 (`sc_telemetry.proto`, rebuilt from the game's own descriptors). It only adds
+to 4.10.2, so an older game still reads. New, and read by `normalize.py`:
+
+| Part | Fields |
+|---|---|
+| Ship | `shields` (level, faces), `health`, `master_mode` (mode, spooled), `quantum` (state, spool, calibration, destination, eta, distance) |
+| Pilot | `operator_mode`, `location` (names, jurisdiction, armistice), `contract` (title, giver, objective, progress), `crime_stat`, `player_name` |
+| Game | `game`: state, menu, mode, frame rate, graphics memory, network (ping, loss), server (frame rate, hitches), shard |
+
+Each part says whether the game sent it (`sent`, or None): a game that leaves it out must not read as "shields at
+zero". The Star Citizen Events status tool reports them (topics ship, pilot, game). Not field-tested yet: the value
+ranges, the order of the location names and which parts a running 5.0 really fills. No player count is sent.
+
+5.0 also declares `TriggerGameAction` and `ListTriggerableActions`. Core calls neither: it only reads the stream.
 
 ## What Core does with it
 

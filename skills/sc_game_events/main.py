@@ -463,19 +463,20 @@ class ScGameEvents(Skill):
             "Star Citizen right now. From the game log: where the pilot is, "
             "zones and injuries (overview), the active missions, the latest "
             "events. From the live telemetry: the ship the pilot sits in "
-            "(speed, altitude, power, shields, warnings, weapons, fuel) or the "
-            "pilot (health, hunger, thirst, oxygen, wallet). Report its values, "
-            "never estimate them."
+            "(speed, altitude, power, shields, hull, quantum travel, warnings, "
+            "weapons, fuel), the pilot (health, hunger, thirst, oxygen, wallet, "
+            "location, crime stat, tracked contract) or the game (frame rate, "
+            "ping, server). Report its values, never estimate them."
         )
     )
     async def star_citizen_status(
         self,
-        topic: Literal["overview", "missions", "recent_events", "ship", "pilot"] = "overview",
+        topic: Literal["overview", "missions", "recent_events", "ship", "pilot", "game"] = "overview",
     ) -> str:
         """Args:
-        topic: overview, missions or recent_events (game log), ship or pilot (telemetry).
+        topic: overview, missions or recent_events (game log), ship, pilot or game (telemetry).
         """
-        if topic in ("ship", "pilot"):
+        if topic in ("ship", "pilot", "game"):
             return self._telemetry_answer(topic)
         log = self.wingman.sc_gamelog
         if not log.available:
@@ -498,6 +499,8 @@ class ScGameEvents(Skill):
         state = source.state()
         if state is None:
             return telemetry.not_live(source.status.state.value)
+        if topic == "game":
+            return telemetry.game_summary(state)
         return telemetry.ship_summary(state) if topic == "ship" else telemetry.player_summary(state)
 
     # Everything below comes from the game log, so it goes through _literal
