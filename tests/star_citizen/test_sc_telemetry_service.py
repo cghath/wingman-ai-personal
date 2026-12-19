@@ -224,3 +224,44 @@ def test_the_fake_game_script_flies_a_session_with_every_moment(monkeypatch):
         assert expected in found, expected
     assert found.index("jump_started") < found.index("jump_finished")
     assert not [event for event in events if event.time < 1_000_010.0]  # the baseline is quiet
+
+
+def test_a_game_that_wants_a_passphrase_gets_it_from_the_file_or_the_profile(telemetry, tmp_path, monkeypatch):
+    """Star Citizen 5.0 refuses telemetry clients without its passphrase."""
+    from services.sc_telemetry import passphrase
+    from services.sc_telemetry import reader as telemetry_reader_module
+
+    locked_game = FakeGame(passphrase="made-by-the-game")
+    monkeypatch.setattr(telemetry_reader_module, "ADDRESS", locked_game.address)
+    monkeypatch.setattr(telemetry_reader_module, "LOCKED_RETRY_S", 0.1)
+    profile = tmp_path / "game" / "LIVE" / "user" / "client" / "0" / "Profiles" / "default"
+    profile.mkdir(parents=True)
+
+    async def scenario():
+        await telemetry.apply_settings(True, str(tmp_path / "game"))
+        try:
+            await until(lambda: "passphrase" in (telemetry.status().detail or ""))
+            assert telemetry.status().state == ScTelemetryState.WAITING
+            assert not telemetry.live
+            # The game saves it in the profile; Core finds it there on the next attempt.
+            (profile / "attributes.xml").write_text(
+                '<Attributes Version="35">\n <Attr name="GameTelemetryPassphrase" value="made-by-the-game"/>\n'
+                "</Attributes>", encoding="utf-8")
+            await until(lambda: locked_game.accepted)
+            await _stream(locked_game, _ship(), 0.5)
+            await until(lambda: telemetry.live)
+            assert telemetry.status().detail is None
+        finally:
+            await telemetry.stop()
+
+    try:
+        asyncio.run(scenario())
+        # The user's own file comes first, and only a passphrase the game would take is sent.
+        folder = tmp_path / "own"
+        folder.mkdir()
+        (folder / passphrase.FILE_NAME).write_text("  typed by hand  \n", encoding="utf-8")
+        assert passphrase.find(str(folder), str(tmp_path / "game"), ["LIVE"]) == "typed by hand"
+        (folder / passphrase.FILE_NAME).write_text("x" * 129, encoding="utf-8")
+        assert passphrase.find(str(folder), str(tmp_path / "game"), ["LIVE"]) == "made-by-the-game"
+    finally:
+        locked_game.stop()

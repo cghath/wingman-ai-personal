@@ -21,6 +21,7 @@ import asyncio
 import copy
 import inspect
 import json
+import os
 import threading
 import time
 from collections import deque
@@ -49,6 +50,9 @@ FAILED_FRAMES_INCOMPATIBLE = 50
 MIN_STATE_INTERVAL_S = 0.2
 LOG_EVERY_S = 30.0
 DATA_DIR_NAME = "sc_telemetry"
+LOCKED_DETAIL = ("Star Citizen wants its telemetry passphrase. Copy it from the game's options (Game Telemetry "
+                 "passphrase) into the first line of {file}")
+"""Reported as `waiting` with this as the detail: the state list is part of the API."""
 VARIABLE_RECORD = "windows_variable.json"
 """Whether Core set the Windows variable. Core removes only a variable it set itself, never one set by hand."""
 
@@ -189,6 +193,7 @@ class ScTelemetryService:
             on_state=lambda state, detail: self._on_reader_state(generation, state, detail),
             on_error=lambda error: self._on_frame_error(generation, error),
             address=reader.ADDRESS,
+            passphrase=self._passphrase,
         )
         self._reader.start()
         self._monitor_task = self._loop.create_task(self._monitor())
@@ -291,6 +296,15 @@ class ScTelemetryService:
             subscriber.task.cancel()
 
         return off
+
+    def _passphrase(self) -> str:
+        """What Star Citizen 5.0 wants from a telemetry client; '' when none is known (and for an older game)."""
+        from services.sc_telemetry import passphrase
+
+        try:
+            return passphrase.find(get_generated_files_dir(DATA_DIR_NAME), self._game_path, ENVIRONMENTS)
+        except Exception:  # noqa: BLE001 - without it the game says so, and the status tells the user
+            return ""
 
     def status(self) -> ScTelemetryStatus:
         vehicle = None
@@ -401,15 +415,21 @@ class ScTelemetryService:
         from services.sc_telemetry import reader
 
         with self._lock:
-            if self._reader_state == reader.INCOMPATIBLE and state == reader.CONNECTED:
-                # Every retry opens the call before the game refuses it. The same game stays incompatible until
-                # a frame comes or it closes.
+            if self._reader_state in (reader.INCOMPATIBLE, reader.LOCKED) and state == reader.CONNECTED:
+                # Every retry opens the call before the game refuses it. The same game stays incompatible (or
+                # locked) until a frame comes or it closes.
                 return
+            was_locked = self._reader_state == reader.LOCKED
             self._reader_state = state
             if state == reader.INCOMPATIBLE:
                 self._detail = detail
+            elif state == reader.LOCKED:
+                self._detail = LOCKED_DETAIL.format(
+                    file=os.path.join(get_generated_files_dir(DATA_DIR_NAME), "passphrase.txt"))
             elif self._failed_frames < FAILED_FRAMES_INCOMPATIBLE:
                 self._detail = None
+        if state == reader.LOCKED and not was_locked:
+            _log(self._detail)
         if state == reader.INCOMPATIBLE:
             self._log_limited("incompatible", f"the game answers in a way Wingman does not know: {detail}")
         elif state in (reader.CONNECTED, reader.LIVE):

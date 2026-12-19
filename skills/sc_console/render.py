@@ -84,6 +84,7 @@ def _ship(vehicle: dict, weapons: dict | None, motion: dict | None = None) -> li
     name = " ".join(
         part for part in (vehicle.get("manufacturer"), vehicle.get("class_name", "").split("_", 1)[-1]) if part
     ).replace("_", " ")
+    name = vehicle.get("display_name") or name
     state = "landed" if vehicle.get("landed") else f"gear {vehicle.get('gear', '').replace('_', ' ')}"
     if boosting:
         # In place of the gear state, so the panel does not jump when it starts.

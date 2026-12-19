@@ -3,9 +3,11 @@
 No interpretation here. Every message goes to `on_message(message)` and every change of the connection to
 `on_state(state, detail)`. States: `waiting` (nothing listens on the port: the game is not running or runs without
 telemetry), `connected` (the stream is open, no frames yet: menus or loading), `live`, `incompatible` (the game
-answers, but not in the shape the schema knows: a game patch changed it), `stopped`.
+answers, but not in the shape the schema knows: a game patch changed it), `locked` (Star Citizen 5.0 wants its
+telemetry passphrase and got none, or a wrong one), `stopped`.
 
-Read-only and loopback only: the request is empty and nothing else is ever sent to the game.
+Read-only and loopback only: the request is empty. The only other thing sent is the passphrase the game itself made,
+as the `authorization` header it asks for.
 """
 from __future__ import annotations
 
@@ -26,7 +28,10 @@ WAITING = "waiting"
 CONNECTED = "connected"
 LIVE = "live"
 INCOMPATIBLE = "incompatible"
+LOCKED = "locked"
 STOPPED = "stopped"
+LOCKED_RETRY_S = 5.0
+"""The game answers "too many wrong passphrases" to a client that asks faster than once a second."""
 
 # The game answered, but the call does not fit: a renamed service or method, or messages that do not decode.
 INCOMPATIBLE_CODES = frozenset({
@@ -46,12 +51,14 @@ class TelemetryReader:
         on_state: Callable[[str, str | None], None],
         on_error: Callable[[Exception], None],
         address: str = ADDRESS,
+        passphrase: Callable[[], str] | None = None,
     ) -> None:
         host, _, port = address.rpartition(":")
         if host != "127.0.0.1" or not port.isdigit():
             raise ValueError("telemetry is read from loopback only")
         self._on_message, self._on_state, self._on_error = on_message, on_state, on_error
         self._address = address
+        self._passphrase = passphrase
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._channel: grpc.Channel | None = None
@@ -103,7 +110,10 @@ class TelemetryReader:
                 if self._stop.is_set():
                     break
                 code = error.code()
-                if code in INCOMPATIBLE_CODES:
+                if code == grpc.StatusCode.UNAUTHENTICATED:
+                    self._to(LOCKED)
+                    self._stop.wait(LOCKED_RETRY_S)
+                elif code in INCOMPATIBLE_CODES:
                     self._to(INCOMPATIBLE, f"{code.name}: {error.details()}")
                 else:
                     self._to(WAITING)
@@ -135,7 +145,10 @@ class TelemetryReader:
             request_serializer=lambda request: request.SerializeToString(),
             response_deserializer=response_cls.FromString,
         )
-        call = stream(request_cls(), wait_for_ready=False)
+        # Read on every attempt: the user may have just put it in place, or the game made a new one.
+        passphrase = self._passphrase() if self._passphrase else ""
+        metadata = (("authorization", f"Bearer {passphrase}"),) if passphrase else None
+        call = stream(request_cls(), wait_for_ready=False, metadata=metadata)
         if self._stop.is_set():  # stop() may have run before the channel had the call
             call.cancel()
             return

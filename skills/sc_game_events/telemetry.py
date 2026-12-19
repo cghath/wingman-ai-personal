@@ -215,6 +215,7 @@ def ship_summary(state: dict) -> str:
         return "Not in a ship's seat, so there is no ship telemetry."
     instr, derived = vehicle["instruments"], state["derived"]
     name = vehicle["class_name"].replace("_", " ")
+    name = vehicle.get("display_name") or name
     lines = [f"Ship: {name}" + (f" ({vehicle['manufacturer']})" if vehicle["manufacturer"] else "")]
     if derived.get("in_jump"):
         lines.append("In a quantum jump.")

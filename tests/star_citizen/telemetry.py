@@ -59,11 +59,13 @@ class FakeGame:
     between, like the game in its menus, until `close_stream` or `stop`. With `telemetry=False` it answers like a
     game without the service (a patch that renamed it)."""
 
-    def __init__(self, telemetry: bool = True) -> None:
+    def __init__(self, telemetry: bool = True, passphrase: str = "") -> None:
+        self.passphrase = passphrase  # like Star Citizen 5.0: callers must send it, or are refused
         self._frames: list[dict] = []
         self._new = threading.Condition()
         self._closed = False
         self.calls = 0
+        self.accepted = 0
         self.server = grpc.server(futures.ThreadPoolExecutor(max_workers=4))
         if telemetry:
             request_cls, _ = message_classes()
@@ -92,6 +94,9 @@ class FakeGame:
 
     def _stream(self, request, context):
         self.calls += 1
+        if self.passphrase and dict(context.invocation_metadata()).get("authorization") != f"Bearer {self.passphrase}":
+            context.abort(grpc.StatusCode.UNAUTHENTICATED, "Missing or wrong telemetry passphrase.")
+        self.accepted += 1
         with self._new:
             sent = len(self._frames)  # a new caller gets what comes from now on
         while context.is_active():

@@ -184,7 +184,9 @@ def _vehicle(vehicle: dict | None) -> dict | None:
         "name": name,
         "instance_id": _instance(name)[1],
         "class_name": class_name,
-        "manufacturer": MANUFACTURERS.get(class_name.split("_", 1)[0], ""),
+        # 5.0 sends the ship's display name ("RSI Meteor PYAM Exec") and its maker; before, an instance name.
+        "display_name": name if " " in name else "",
+        "manufacturer": MANUFACTURERS.get(class_name.split("_", 1)[0], "") or state.get("manufacturer", ""),
         "type": _enum(state.get("type"), "VEHICLE_TYPE_"),
         "lights_on": bool(state.get("lights_enabled", False)),
         "landed": bool(flight_state.get("is_landed", False)),

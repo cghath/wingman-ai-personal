@@ -116,6 +116,9 @@ class ScConsole(Skill):
     def _waiting_text(self) -> str:
         status = getattr(self.wingman.sc_telemetry.status, "state", None)
         status = getattr(status, "value", status)
+        detail = getattr(self.wingman.sc_telemetry.status, "detail", None)
+        if str(status) == "waiting" and detail:  # e.g. the game wants its telemetry passphrase
+            return str(detail)
         return WAITING.get(str(status), "No telemetry from the game.")
 
     async def _draw(self, state: dict | None) -> None:

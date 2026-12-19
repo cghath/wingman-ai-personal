@@ -498,7 +498,10 @@ class ScGameEvents(Skill):
             return "Star Citizen telemetry is switched off in the settings."
         state = source.state()
         if state is None:
-            return telemetry.not_live(source.status.state.value)
+            status = source.status
+            if status.state.value == "waiting" and status.detail:  # e.g. the game wants its passphrase
+                return str(status.detail)
+            return telemetry.not_live(status.state.value)
         if topic == "game":
             return telemetry.game_summary(state)
         return telemetry.ship_summary(state) if topic == "ship" else telemetry.player_summary(state)
