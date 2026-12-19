@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from wingmen.wingman_context import WingmanContext
 
 PANEL_TITLE = "Console"
+SPEAKING_REFRESH_S = 2.0
 TIMERS_FILE = "timers.json"
 CORNER_FILE = "corner.txt"
 MONITOR_FILE = "monitor.txt"
@@ -124,6 +125,16 @@ class ScConsole(Skill):
     async def _draw(self, state: dict | None) -> None:
         if self._group is None:
             return
+        # While the Wingman speaks, the console steps back: drawing the panel several times a second
+        # in the same program made the voice stutter. It still follows, once every SPEAKING_REFRESH_S.
+        now = time.time()
+        try:
+            speaking = bool(self.wingman.audio.is_playing)
+        except Exception:
+            speaking = False
+        if speaking and state is not None and now - self.__dict__.get("_drawn_at", 0.0) < SPEAKING_REFRESH_S:
+            return
+        self._drawn_at = now
         try:
             log_state = self.wingman.sc_gamelog.state() if self.wingman.sc_gamelog.available else None
             instruments = ((state or {}).get("vehicle") or {}).get("instruments") or {}
