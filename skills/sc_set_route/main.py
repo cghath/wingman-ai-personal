@@ -189,9 +189,11 @@ class ScSetRoute(Skill):
         # A one-pixel wiggle: some game UIs only notice a cursor that moved.
         mouse.move(1, 0, absolute=False)
         mouse.move(-1, 0, absolute=False)
-        time.sleep(0.1)
+        # Star Citizen 5.0's starmap lights a button up a moment after the cursor arrives and ignores a
+        # click before that, or one that is too short.
+        time.sleep(0.3)
         mouse.press()
-        time.sleep(0.06)
+        time.sleep(0.12)
         mouse.release()
 
     @staticmethod
@@ -378,7 +380,7 @@ class ScSetRoute(Skill):
         self._restore_clipboard(previous_clipboard)
 
         self._click_at(positions["first_result"])
-        time.sleep(self._number("route_pause", 4.0))
+        time.sleep(self._number("route_pause", 6.0))
         self._debug_shot("2-before-set-route")
 
         self._click_at(positions["route_button"])
