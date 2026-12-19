@@ -3,6 +3,8 @@ it can be tested with recorded frames."""
 
 import time
 
+from skills.sc_console.status import quantum_phase, ratio as _ratio
+
 LIGHT_NAMES = {
     "pwr": "power", "wpn": "weapons", "thr": "thrusters", "shld": "shields", "cool": "cooling",
     "qdrv": "quantum drive", "radr": "radar", "prox": "proximity", "hit": "hit", "misl": "missile",
@@ -95,6 +97,9 @@ def _ship(vehicle: dict, weapons: dict | None, motion: dict | None = None) -> li
         # The instrument cluster (skills/sc_console/dial.py) shows speed,
         # hydrogen and boost; what it has no needle for follows as text.
         lines.append(f"![]({dial})")
+        if motion.get("status"):
+            # Shields, hull and the quantum drive (skills/sc_console/status.py).
+            lines.append(f"![]({motion['status']})")
         extra = []
         if abs(altitude) < NO_READING:
             extra.append(f"Altitude {_distance(altitude)}")
@@ -120,7 +125,18 @@ def _ship(vehicle: dict, weapons: dict | None, motion: dict | None = None) -> li
                 flowing=frame if boosting else None,
             )
         )
+        shields = vehicle.get("shields") or {}
+        if shields.get("sent"):
+            gauges.append(_gauge("Shields", _ratio(shields.get("level")), low=_ratio(shields.get("level")) < 0.25))
+        if vehicle.get("health") is not None:
+            gauges.append(_gauge("Hull", _ratio(vehicle["health"]), low=_ratio(vehicle["health"]) < 0.25))
         lines.append("\n".join(gauges + ["```"]))
+        phase = quantum_phase(vehicle.get("quantum"), vehicle.get("master_mode"))
+        if phase:
+            words = {"spooling": f"spooling {phase[1] * 100:.0f}%", "calibrating": f"calibrating {phase[1] * 100:.0f}%",
+                     "ready": "**READY**", "travel": "**IN QUANTUM**", "cooldown": "cooling down"}[phase[0]]
+            target = (vehicle.get("quantum") or {}).get("destination")
+            lines.append(f"Quantum drive {words}" + (f" \u00b7 {target}" if target else ""))
 
     power = vehicle.get("power", {})
     off = [label for key, label in POWER_NAMES if not power.get(key, False)]
@@ -169,6 +185,15 @@ def render(
     place = " · ".join(
         str(value) for value in ((log_state or {}).get("location_name"), (log_state or {}).get("system")) if value
     )
+    # Star Citizen 5.0 sends where the pilot is; that is live, the game log is the last line written.
+    location = ((state or {}).get("player") or {}).get("location")
+    if location and location.get("names"):
+        place = " · ".join(str(name)[:40] for name in location["names"][-3:])
+        if location.get("armistice"):
+            place += " · armistice"
+    crime = int(((state or {}).get("player") or {}).get("crime_stat") or 0)
+    if crime:
+        place = (place + " · " if place else "") + f"**CrimeStat {crime}**"
     if place:
         lines.append(place)
     if state is None:

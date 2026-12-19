@@ -139,3 +139,65 @@ def test_the_monitor_asked_for_is_one_that_is_connected():
     assert wanted_monitor("main", 2, 2) == 1
     assert wanted_monitor("three", 1, 2) is None  # not connected
     assert wanted_monitor("left", 1, 2) is None
+
+
+# --- Star Citizen 5.0: shields, hull, quantum drive, location ---------------------
+
+def _quantum(state="idle", spool=0.0, calibration=0.0, **more):
+    return {"sent": True, "state": state, "spool": spool, "calibration": calibration, "destination": "", **more}
+
+
+def test_the_quantum_drive_goes_from_spooling_to_ready_to_the_jump():
+    from skills.sc_console.status import quantum_phase
+
+    off = {"sent": True, "spooled": False}
+    on = {"sent": True, "spooled": True}
+    assert quantum_phase({"sent": False}, on) is None  # an older game: nothing known
+    assert quantum_phase(_quantum(), off) is None  # drive idle, not spooled: nothing to show
+    assert quantum_phase(_quantum(spool=0.4), off) == ("spooling", 0.4)
+    assert quantum_phase(_quantum(spool=40), off) == ("spooling", 0.4)  # a game that sends percent
+    assert quantum_phase(_quantum("aligning", spool=1.0, calibration=0.3), on) == ("calibrating", 0.3)
+    assert quantum_phase(_quantum(spool=1.0, calibration=1.0), on) == ("ready", 1.0)
+    assert quantum_phase(_quantum(spool=1.0), off) == ("ready", 1.0)  # spool full counts without the flag
+    assert quantum_phase(_quantum("traveling", spool=1.0), on) == ("travel", 1.0)
+    assert quantum_phase(_quantum("cooldown"), off) == ("cooldown", 0.0)
+    assert quantum_phase(_quantum("off", spool=1.0), on) is None
+
+
+def test_the_strip_is_drawn_only_from_what_the_game_sent():
+    from skills.sc_console.status import strip
+
+    assert strip(shields={"sent": False}, health=None, quantum={"sent": False}) is None
+    bars = strip(shields={"sent": True, "level": 0.8, "faces": [1.0, 0.5]}, health=0.9)
+    spooling = strip(shields={"sent": True, "level": 0.8}, health=0.9, quantum=_quantum(spool=0.5),
+                     master_mode={"spooled": False})
+    assert spooling.height > bars.height  # the quantum row appears once the drive spools
+    jump = dict(quantum=_quantum("traveling", spool=1.0, destination="Nyx Gateway", eta_seconds=95.0,
+                                 remaining_distance_m=2.5e9), master_mode={"spooled": True})
+    assert strip(frame=1, **jump).tobytes() != strip(frame=2, **jump).tobytes()  # the jump moves every frame
+
+
+def test_the_console_shows_the_5_0_parts_and_the_live_location():
+    state = {
+        "player": {"location": {"names": ["Pyro", "Orbituary"], "jurisdiction": "", "armistice": True},
+                   "crime_stat": 2},
+        "vehicle": {"class_name": "DRAK_Cutter", "manufacturer": "Drake", "instruments": {"speed": 10.0},
+                    "shields": {"sent": True, "level": 0.5, "faces": []}, "health": 0.9,
+                    "quantum": _quantum(spool=1.0, destination="Nyx Gateway"), "master_mode": {"spooled": True}},
+    }
+    with_dial = render(state, {"location_name": "Old place", "system": "Stanton"},
+                       motion={"dial": "data:dial", "status": "data:strip"})
+    assert "![](data:dial)" in with_dial and "![](data:strip)" in with_dial
+    assert with_dial.startswith("Pyro · Orbituary · armistice · **CrimeStat 2**")  # the stream, not the log
+    bars = render(state)
+    assert "Shields | 50" in bars and "Hull | 90" in bars
+    assert "Quantum drive **READY** · Nyx Gateway" in bars
+
+
+def test_an_older_game_keeps_the_location_from_the_log():
+    state = {"player": {"location": None, "crime_stat": 0}, "vehicle": {
+        "class_name": "DRAK_Cutter", "instruments": {}, "shields": {"sent": False}, "health": None,
+        "quantum": {"sent": False}, "master_mode": {"sent": False}}}
+    text = render(state, {"location_name": "Area18", "system": "Stanton"})
+    assert text.startswith("Area18 · Stanton")
+    assert "Shields |" not in text and "Hull |" not in text and "Quantum drive" not in text

@@ -1,9 +1,11 @@
 """A compact ship and pilot console on the HUD, opened and closed by voice.
 
 "Open console" shows one small panel that follows Star Citizen's own
-telemetry once a second: speed, fuel, boost, what is powered off, the warning
-lights, countermeasures, the pilot's vitals and the last telemetry events,
-with the location from the game log. "Close console" takes it away.
+telemetry: speed, fuel, boost, what is powered off, the warning lights,
+countermeasures, the pilot's vitals and the last telemetry events. With Star
+Citizen 5.0 also shields, hull, the quantum drive (a bar that fills while it
+spools, READY, a warp tunnel during the jump) and the location from the
+stream; before that the location from the game log. "Close console" takes it away.
 
 Timers: "set a timer for ten minutes", "refinery timer for 2 hours", "cancel
 the refinery timer". They count down on the console, are announced when they
@@ -27,6 +29,7 @@ from api.enums import SpeechPriority
 from api.interface import SettingsConfig, SkillConfig
 from skills.sc_console.dial import cluster_uri
 from skills.sc_console.render import BOOST_COLOR, render, speed_trend
+from skills.sc_console.status import animated, quantum_phase, strip_uri
 from skills.sc_console.timers import parse_cancel, parse_set, spoken_duration
 from skills.skill_base import Skill, command_action
 
@@ -132,6 +135,8 @@ class ScConsole(Skill):
             trend = speed_trend(self._speeds)
             # Drawn off the event loop: a frame takes tens of milliseconds.
             dial = await asyncio.to_thread(self._dial, instruments, trend, boosting) if instruments else None
+            vehicle = (state or {}).get("vehicle")
+            status = await asyncio.to_thread(self._status, vehicle) if (dial and vehicle) else None
             text = render(
                 state,
                 log_state,
@@ -141,6 +146,7 @@ class ScConsole(Skill):
                     "trend": trend,
                     "frame": self._frame,
                     "dial": dial,
+                    "status": status,
                 },
             )
         except Exception as e:
@@ -175,6 +181,25 @@ class ScConsole(Skill):
             )
         except Exception as e:
             self.log.warning(f"ScConsole: no dial ({e}), showing bars.", server_only=True)
+            return None
+
+    def _status(self, vehicle: dict) -> str | None:
+        """Shields, hull and the quantum drive as an image (Star Citizen 5.0 and later), or None."""
+        try:
+            quantum, master_mode = vehicle.get("quantum"), vehicle.get("master_mode")
+            style = getattr(self.wingman.hud.profile, "style", None)
+            return strip_uri(
+                shields=vehicle.get("shields"),
+                health=vehicle.get("health"),
+                quantum=quantum,
+                master_mode=master_mode,
+                # The frame only while something moves, so a still strip is not sent again every tick.
+                frame=self._frame if animated(quantum_phase(quantum, master_mode)) else 0,
+                text_color=getattr(style, "text_color", None),
+                accent_color=getattr(style, "accent_color", None),
+            )
+        except Exception as e:
+            self.log.warning(f"ScConsole: no shield and quantum strip ({e}).", server_only=True)
             return None
 
     def _close(self) -> None:
