@@ -1,0 +1,23 @@
+module: skills.sc_game_actions.main
+name: ScGameActions
+api_version: 3
+display_name: Star Citizen - Game Actions
+author: personal build
+auto_activate: true
+discoverable_by_default: false
+platforms:
+  - windows
+  - darwin
+  - linux
+requires:
+  - sc_telemetry
+tags:
+  - Star Citizen
+description:
+  en: Shields, power, doors, lights, landing gear and the lead or lag pip through Star Citizen's own action interface (5.0 and later) instead of key presses. On and off are separate actions, so nothing is toggled the wrong way, and the game says whether it did it. Fixed phrases only, the AI is not involved.
+discovery_keywords:
+  - shields
+  - doors
+  - landing gear
+hint:
+  en: "Needs Star Citizen telemetry switched on in Wingman's settings and Game Telemetry switched on in the game's options. Works without the game being the active window."

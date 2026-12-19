@@ -15,7 +15,7 @@ import grpc
 from google.protobuf.json_format import ParseDict
 
 from services.sc_telemetry.handler import Handler
-from services.sc_telemetry.schema import SERVICE, message_classes
+from services.sc_telemetry.schema import SERVICE, action_classes, message_classes
 
 FIXTURES = path.join(path.dirname(__file__), "sc_telemetry_fixtures")
 FLOAT_MAX = 3.4028234663852886e38
@@ -67,11 +67,17 @@ class FakeGame:
         self.calls = 0
         self.accepted = 0
         self.server = grpc.server(futures.ThreadPoolExecutor(max_workers=4))
+        self.triggered: list[str] = []
+        self.action_status = "TRIGGER_GAME_ACTION_STATUS_OK"  # what the game answers to TriggerGameAction
         if telemetry:
             request_cls, _ = message_classes()
+            action_request, _ = action_classes()
             handler = grpc.method_handlers_generic_handler(SERVICE, {
                 "TelemetryStream": grpc.unary_stream_rpc_method_handler(
                     self._stream, request_deserializer=request_cls.FromString,
+                    response_serializer=lambda message: message.SerializeToString()),
+                "TriggerGameAction": grpc.unary_unary_rpc_method_handler(
+                    self._trigger, request_deserializer=action_request.FromString,
                     response_serializer=lambda message: message.SerializeToString())})
             self.server.add_generic_rpc_handlers((handler,))
         self.port = self.server.add_insecure_port("127.0.0.1:0")
@@ -91,6 +97,12 @@ class FakeGame:
     def stop(self) -> None:
         self.close_stream()
         self.server.stop(0)
+
+    def _trigger(self, request, context):
+        if self.passphrase and dict(context.invocation_metadata()).get("authorization") != f"Bearer {self.passphrase}":
+            context.abort(grpc.StatusCode.UNAUTHENTICATED, "Missing or wrong telemetry passphrase.")
+        self.triggered.append(request.action_name)
+        return ParseDict({"status": self.action_status}, action_classes()[1]())
 
     def _stream(self, request, context):
         self.calls += 1

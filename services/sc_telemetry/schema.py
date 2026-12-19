@@ -18,6 +18,7 @@ SCHEMA_FILE = Path(__file__).with_name("schema.desc")
 PACKAGE = "sc.game.telemetry.v1"
 SERVICE = f"{PACKAGE}.GameTelemetryService"
 STREAM_METHOD = f"/{SERVICE}/TelemetryStream"
+TRIGGER_METHOD = f"/{SERVICE}/TriggerGameAction"
 
 
 @lru_cache(maxsize=1)
@@ -29,6 +30,18 @@ def message_classes() -> tuple[type, type]:
         pool.AddSerializedFile(file_proto.SerializeToString())
     request = pool.FindMessageTypeByName(f"{PACKAGE}.TelemetryStreamRequest")
     response = pool.FindMessageTypeByName(f"{PACKAGE}.TelemetryStreamResponse")
+    return message_factory.GetMessageClass(request), message_factory.GetMessageClass(response)
+
+
+@lru_cache(maxsize=1)
+def action_classes() -> tuple[type, type]:
+    """(TriggerGameActionRequest, TriggerGameActionResponse): Star Citizen 5.0 and later."""
+    files = descriptor_pb2.FileDescriptorSet.FromString(SCHEMA_FILE.read_bytes())
+    pool = descriptor_pool.DescriptorPool()
+    for file_proto in files.file:
+        pool.AddSerializedFile(file_proto.SerializeToString())
+    request = pool.FindMessageTypeByName(f"{PACKAGE}.TriggerGameActionRequest")
+    response = pool.FindMessageTypeByName(f"{PACKAGE}.TriggerGameActionResponse")
     return message_factory.GetMessageClass(request), message_factory.GetMessageClass(response)
 
 

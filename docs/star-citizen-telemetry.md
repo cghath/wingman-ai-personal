@@ -39,7 +39,7 @@ Each part says whether the game sent it (`sent`, or None): a game that leaves it
 zero". The Star Citizen Events status tool reports them (topics ship, pilot, game). Not field-tested yet: the value
 ranges, the order of the location names and which parts a running 5.0 really fills. No player count is sent.
 
-5.0 also declares `TriggerGameAction` and `ListTriggerableActions`. Core calls neither: it only reads the stream.
+5.0 wants a passphrase from every client (`passphrase.py`: from `passphrase.txt` in the telemetry folder, else the game profile). It also declares `TriggerGameAction`: Core sends it only for the short list in `actions.py` (shields, power, doors, lights, landing gear, lead or lag pip), through the ScGameActions skill.
 
 ## What Core does with it
 

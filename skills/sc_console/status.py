@@ -1,6 +1,6 @@
 """Draws the console's second strip: shields and hull as bars, and the quantum
-drive as a bar that fills while it spools, turns to READY, and becomes a warp
-tunnel during the jump.
+drive as two stacked bars (spool above, calibration below, each at its own
+speed) that turn to READY and become a warp tunnel during the jump.
 
 All of it comes from what Star Citizen 5.0 added to its telemetry. A part the
 game does not send is not drawn, so on an older game the strip is empty and
@@ -222,30 +222,37 @@ def _quantum(image, draw, top: float, phase: tuple[str, float], quantum: dict, f
         return
     draw.rounded_rectangle(box, radius=9 * SCALE, fill=(8, 12, 24, 190), outline=muted + (255,),
                            width=max(1, SCALE // 2))
+    title_at, value_at = (left + 9 * SCALE, top + 6 * SCALE), (right - 9 * SCALE, top + 5 * SCALE)
+    foot_at = (left + 9 * SCALE, top + 45 * SCALE)
     bar = [left + 9 * SCALE, top + 25 * SCALE, right - 9 * SCALE, top + 39 * SCALE]
-    title_at, value_at = (left + 9 * SCALE, top + 7 * SCALE), (right - 9 * SCALE, top + 6 * SCALE)
-    foot_at = (left + 9 * SCALE, top + 43 * SCALE)
-    if kind == "spooling":
-        dots = "." * (1 + frame % 3)
-        _text(draw, title_at, f"QUANTUM DRIVE  \u00b7  SPOOLING{dots}", _font(9, bold=True), label + (255,))
-        _text(draw, value_at, f"{progress * 100:.0f}%", _font(12, bold=True), text + (255,), anchor="ra")
-        _chevron_bar(draw, bar, progress, accent, muted, frame)
-    elif kind == "calibrating":
-        dots = "." * (1 + frame % 3)
-        _text(draw, title_at, f"QUANTUM DRIVE  \u00b7  CALIBRATING{dots}", _font(9, bold=True), AMBER + (255,))
-        _text(draw, value_at, f"{progress * 100:.0f}%", _font(12, bold=True), text + (255,), anchor="ra")
-        _chevron_bar(draw, bar, progress, AMBER, muted, frame)
-        if destination:
-            _text(draw, foot_at, f"\u2192 {destination}", _font(8), label + (255,))
-    elif kind == "ready":
+    if kind in ("spooling", "calibrating", "ready"):
+        # Two half-height bars, one above the other: the drive spooling up and the calibration on the
+        # destination run at their own speeds, so each gets its own bar.
+        ready = kind == "ready"
+        spool = 1.0 if kind != "spooling" else progress
+        calibration = 1.0 if ready else ratio(quantum.get("calibration"))
         pulse = 0.72 + 0.28 * math.sin(frame * 1.6)
         tone = tuple(int(c * pulse + 255 * (1 - pulse) * 0.5) for c in GREEN)
-        draw.rounded_rectangle(box, radius=9 * SCALE, outline=tone + (255,), width=max(1, int((1 + pulse) * SCALE)))
-        _chevron_bar(draw, bar, 1.0, _shade(GREEN, 0.55 + 0.45 * pulse), muted, frame)
-        _text(draw, title_at, "QUANTUM DRIVE", _font(9, bold=True), label + (255,))
-        _text(draw, value_at, "READY", _font(13, bold=True), tone + (255,), anchor="ra", glow=(0, 40, 14, 200))
+        if ready:
+            draw.rounded_rectangle(box, radius=9 * SCALE, outline=tone + (255,), width=max(1, int((1 + pulse) * SCALE)))
+            _text(draw, title_at, "QUANTUM DRIVE", _font(9, bold=True), label + (255,))
+            _text(draw, value_at, "READY", _font(13, bold=True), tone + (255,), anchor="ra", glow=(0, 40, 14, 200))
+        else:
+            dots = "." * (1 + frame % 3)
+            word = "SPOOLING" if kind == "spooling" else "CALIBRATING"
+            _text(draw, title_at, f"QUANTUM DRIVE  \u00b7  {word}{dots}", _font(9, bold=True),
+                  (label if kind == "spooling" else AMBER) + (255,))
+        name_x, bar_x0, bar_x1 = left + 9 * SCALE, left + 50 * SCALE, right - 42 * SCALE
+        for row, (name, value, color) in enumerate((("SPOOL", spool, accent), ("CALIB", calibration, AMBER))):
+            y = top + (21 + row * 12) * SCALE
+            full = value >= SPOOLED_AT
+            color = _shade(GREEN, 0.55 + 0.45 * pulse) if ready else (GREEN if full else color)
+            _text(draw, (name_x, y + 4 * SCALE), name, _font(7.5, bold=True), label + (255,), anchor="lm")
+            _chevron_bar(draw, [bar_x0, y, bar_x1, y + 8 * SCALE], value, color, muted, frame + row * 5)
+            _text(draw, (right - 9 * SCALE, y + 4 * SCALE), "FULL" if full else f"{value * 100:.0f}%",
+                  _font(8.5, bold=True), (GREEN if full else text) + (255,), anchor="rm")
         if destination:
-            _text(draw, foot_at, f"\u2192 {destination}", _font(8), label + (255,))
+            _text(draw, foot_at, f"\u2192 {destination}", _font(7.5), label + (255,))
     else:  # cooldown
         _text(draw, title_at, "QUANTUM DRIVE  \u00b7  COOLING DOWN", _font(9, bold=True), _shade(label, 0.8) + (255,))
         _bar(draw, bar, 0.0, muted, muted, segments=26)

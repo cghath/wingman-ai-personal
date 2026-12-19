@@ -306,6 +306,16 @@ class ScTelemetryService:
         except Exception:  # noqa: BLE001 - without it the game says so, and the status tells the user
             return ""
 
+    async def trigger_action(self, action: str) -> tuple[bool, str]:
+        """Ask the game to do one of the actions in actions.ALLOWED. (done, what to say)."""
+        from services.sc_telemetry import actions, reader
+
+        if not self.running:
+            return False, actions.NO_GAME
+        done, text = await asyncio.to_thread(actions.trigger, action, self._passphrase(), reader.ADDRESS)
+        _log(f"game action {action}: {'done' if done else text}", LogType.INFO)
+        return done, text
+
     def status(self) -> ScTelemetryStatus:
         vehicle = None
         with self._lock:

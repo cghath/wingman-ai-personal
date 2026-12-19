@@ -6,7 +6,7 @@ telemetry), `connected` (the stream is open, no frames yet: menus or loading), `
 answers, but not in the shape the schema knows: a game patch changed it), `locked` (Star Citizen 5.0 wants its
 telemetry passphrase and got none, or a wrong one), `stopped`.
 
-Read-only and loopback only: the request is empty. The only other thing sent is the passphrase the game itself made,
+Read-only and loopback only (asking the game to act is actions.py): the request is empty. The only other thing sent is the passphrase the game itself made,
 as the `authorization` header it asks for.
 """
 from __future__ import annotations

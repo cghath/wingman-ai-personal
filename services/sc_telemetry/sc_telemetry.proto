@@ -1,8 +1,7 @@
 // Star Citizen 5.0.205 game telemetry API, rebuilt from the FileDescriptorProto blobs embedded in
 // Bin64\StarCitizen.exe (sc/game/telemetry/v1/types.proto + api.proto). Field numbers and names are
 // exact; `optional` marks the fields the game declares as proto3 optional (synthetic `_x` oneofs).
-// Wingman only ever calls TelemetryStream. TriggerGameAction and ListTriggerableActions (new in 5.0)
-// are listed because the game declares them; nothing in Wingman calls them.
+// Core reads TelemetryStream and sends TriggerGameAction for a short fixed list (actions.py).
 syntax = "proto3";
 
 package sc.game.telemetry.v1;

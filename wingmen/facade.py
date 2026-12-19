@@ -1850,6 +1850,13 @@ class SkillScTelemetry:
         stops being live. For gauges and HUDs. Returns a Subscription."""
         return Subscription(self._service().subscribe_state(callback, interval))
 
+    async def trigger(self, action: str) -> tuple:
+        """Ask Star Citizen (5.0 and later) to do one of its own actions, e.g.
+        "v_power_set_shields_on". Only the actions Core lists in
+        services/sc_telemetry/actions.ALLOWED are sent. Returns (done, text):
+        whether the game did it, and a sentence to say."""
+        return await self._service().trigger_action(action)
+
 
 class SkillSystemOne:
     """Typed decisions instead of generated text (`self.wingman.system_one`).

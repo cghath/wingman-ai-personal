@@ -265,3 +265,24 @@ def test_a_game_that_wants_a_passphrase_gets_it_from_the_file_or_the_profile(tel
         assert passphrase.find(str(folder), str(tmp_path / "game"), ["LIVE"]) == "made-by-the-game"
     finally:
         locked_game.stop()
+
+
+def test_only_listed_game_actions_are_sent_and_the_games_answer_is_reported():
+    from services.sc_telemetry import actions
+
+    game = FakeGame(passphrase="made-by-the-game")
+    try:
+        assert actions.trigger("v_power_set_shields_on", "made-by-the-game", game.address) == (True, "Shields on.")
+        assert game.triggered == ["v_power_set_shields_on"]
+        # Not on Core's list: never sent, whatever the game would allow.
+        for action in ("v_self_destruct", "v_eject", "v_fire_weapon_group_1", ""):
+            assert actions.trigger(action, "made-by-the-game", game.address) == (False, actions.NOT_ALLOWED)
+        assert game.triggered == ["v_power_set_shields_on"]
+        game.action_status = "TRIGGER_GAME_ACTION_STATUS_MAP_INACTIVE"  # on foot
+        done, text = actions.trigger("v_deploy_landing_system", "made-by-the-game", game.address)
+        assert not done and "seat" in text
+        assert actions.trigger("v_lights_on", "wrong", game.address) == (False, actions.LOCKED)
+        assert game.triggered == ["v_power_set_shields_on", "v_deploy_landing_system"]
+    finally:
+        game.stop()
+    assert actions.trigger("v_lights_on", "x", game.address) == (False, actions.NO_GAME)  # no game listening
