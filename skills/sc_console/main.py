@@ -225,6 +225,7 @@ class ScConsole(Skill):
             "console",
             anchor=anchor,
             width=int(self._number("width", 380, 240, 900)),
+            max_height=1100,  # dials, the shield and quantum strip, vitals, events and timers: more than the usual 400
             typewriter_effect=False,
             auto_fade=False,
         )

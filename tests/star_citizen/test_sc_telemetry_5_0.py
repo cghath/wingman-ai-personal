@@ -104,7 +104,7 @@ def test_the_summaries_say_what_5_0_sent():
     ship = telemetry.ship_summary(state)
     assert "Shields 50% (faces 100%, 25%), hull 90%." in ship
     assert "Master mode navigation, quantum drive spooled." in ship
-    assert "Quantum drive traveling, destination Nyx Gateway, arriving in 1 min 35 s, 2.5 million km to go." in ship
+    assert "Quantum drive traveling, destination Nyx Gateway, arriving in 1 min 35 s, 2.5 gigametres to go." in ship
     pilot = telemetry.player_summary(state)
     assert "Location: Pyro > orbituary (jurisdiction Ungoverned), armistice zone." in pilot
     assert "Crime stat 2." in pilot

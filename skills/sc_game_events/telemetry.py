@@ -112,7 +112,7 @@ def _percent(value: float) -> str:
 
 def _distance(metres: float) -> str:
     if metres >= 1e9:
-        return f"{metres / 1e9:,.1f} million km"
+        return f"{metres / 1e9:,.1f} gigametres"
     if metres >= 1e4:
         return f"{metres / 1e3:,.0f} km"
     return f"{metres:,.0f} m"

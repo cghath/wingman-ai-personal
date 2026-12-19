@@ -144,7 +144,10 @@ def _ship(vehicle: dict, weapons: dict | None, motion: dict | None = None) -> li
     systems = "Off: " + ", ".join(off) if off else "All systems powered"
     counts = (weapons or {}).get("countermeasures")
     if counts:
-        systems += f" \u00b7 Decoys {counts.get('decoy', 0)} \u00b7 Noise {counts.get('noise', 0)}"
+        # A plain number from normalize, {"count", "burst"} once the handler has counted bursts.
+        decoy, noise = (c.get("count", 0) if isinstance(c, dict) else c
+                        for c in (counts.get("decoy", 0), counts.get("noise", 0)))
+        systems += f" \u00b7 Decoys {decoy} \u00b7 Noise {noise}"
     lines.append(systems)
 
     warnings = [

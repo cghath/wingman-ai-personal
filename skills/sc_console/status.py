@@ -17,7 +17,7 @@ import random
 from skills.sc_console.dial import RED, SCALE, _font, _rgb, _shade
 
 WIDTH = 348
-BAR_ROW = 34  # shields and hull
+BAR_ROW = 42  # shields and hull
 QUANTUM_ROW = 62
 GREEN = (96, 226, 140)
 AMBER = (255, 190, 70)
@@ -55,7 +55,9 @@ def quantum_phase(quantum: dict | None, master_mode: dict | None) -> tuple[str, 
         return None
     if not spooled:
         return ("spooling", spool) if spool > 0.0 or state == "aligning" else None
-    if state == "aligning" or 0.0 < calibration < SPOOLED_AT:
+    # Field test (5.0.205): the drive spools in a few seconds with the state "idle"; the calibration stays
+    # at nothing until a destination is set and lined up, then runs to 1. Only then can the ship jump.
+    if calibration < SPOOLED_AT:
         return "calibrating", calibration
     return "ready", 1.0
 
@@ -72,7 +74,9 @@ def _clock(seconds: float) -> str:
 
 def _far(metres: float) -> str:
     if metres >= 1e9:
-        return f"{metres / 1e9:,.1f}M km"
+        return f"{metres / 1e9:,.1f} Gm"  # gigametres, as on the ship's own display
+    if metres >= 1e6:
+        return f"{metres / 1e6:,.1f} Mm"
     if metres >= 1e4:
         return f"{metres / 1e3:,.0f} km"
     return f"{metres:,.0f} m"
@@ -118,17 +122,17 @@ def _bars(draw, top: float, shields: dict, health, text, label, muted, accent) -
         x = 6 * SCALE + index * (width + gap)
         color = _health_color(value, color)
         _text(draw, (x, top), name + (" DOWN" if name == "SHIELDS" and value <= 0.0 else ""),
-              _font(9, bold=True), (RED if value < 0.25 else label) + (255,))
-        _text(draw, (x + width, top), f"{value * 100:.0f}%", _font(10, bold=True),
-              (RED if value < 0.25 else text) + (255,), anchor="ra")
-        bar_top = top + 13 * SCALE
-        _bar(draw, [x, bar_top, x + width, bar_top + 8 * SCALE], value, color, muted)
+              _font(12, bold=True), (RED if value < 0.25 else text) + (255,), glow=(0, 0, 0, 150))
+        _text(draw, (x + width, top), f"{value * 100:.0f}%", _font(13, bold=True),
+              (RED if value < 0.25 else (255, 255, 255)) + (255,), anchor="ra", glow=(0, 0, 0, 150))
+        bar_top = top + 18 * SCALE
+        _bar(draw, [x, bar_top, x + width, bar_top + 10 * SCALE], value, color, muted)
         if len(faces) > 1:  # one small block per shield face, under the bar
             face_gap = 2 * SCALE
             face_width = (width - face_gap * (len(faces) - 1)) / len(faces)
             for face_index, face in enumerate(faces):
                 fx = x + face_index * (face_width + face_gap)
-                fy = bar_top + 10 * SCALE
+                fy = bar_top + 12 * SCALE
                 tone = _health_color(face, accent)
                 draw.rectangle([fx, fy, fx + face_width, fy + 3 * SCALE], fill=_shade(muted, 0.35) + (255,))
                 if face > 0:
@@ -236,10 +240,11 @@ def _quantum(image, draw, top: float, phase: tuple[str, float], quantum: dict, f
         if ready:
             draw.rounded_rectangle(box, radius=9 * SCALE, outline=tone + (255,), width=max(1, int((1 + pulse) * SCALE)))
             _text(draw, title_at, "QUANTUM DRIVE", _font(9, bold=True), label + (255,))
-            _text(draw, value_at, "READY", _font(13, bold=True), tone + (255,), anchor="ra", glow=(0, 40, 14, 200))
+            _text(draw, (right - 9 * SCALE, top + 3 * SCALE), "READY", _font(12, bold=True), tone + (255,),
+                  anchor="ra", glow=(0, 40, 14, 200))
         else:
             dots = "." * (1 + frame % 3)
-            word = "SPOOLING" if kind == "spooling" else "CALIBRATING"
+            word = "SPOOLING" if kind == "spooling" else ("CALIBRATING" if calibration > 0.0 else "SPOOLED")
             _text(draw, title_at, f"QUANTUM DRIVE  \u00b7  {word}{dots}", _font(9, bold=True),
                   (label if kind == "spooling" else AMBER) + (255,))
         name_x, bar_x0, bar_x1 = left + 9 * SCALE, left + 50 * SCALE, right - 42 * SCALE
@@ -247,10 +252,10 @@ def _quantum(image, draw, top: float, phase: tuple[str, float], quantum: dict, f
             y = top + (21 + row * 12) * SCALE
             full = value >= SPOOLED_AT
             color = _shade(GREEN, 0.55 + 0.45 * pulse) if ready else (GREEN if full else color)
-            _text(draw, (name_x, y + 4 * SCALE), name, _font(7.5, bold=True), label + (255,), anchor="lm")
+            _text(draw, (name_x, y + 4 * SCALE), name, _font(8.5, bold=True), text + (255,), anchor="lm")
             _chevron_bar(draw, [bar_x0, y, bar_x1, y + 8 * SCALE], value, color, muted, frame + row * 5)
             _text(draw, (right - 9 * SCALE, y + 4 * SCALE), "FULL" if full else f"{value * 100:.0f}%",
-                  _font(8.5, bold=True), (GREEN if full else text) + (255,), anchor="rm")
+                  _font(9.5, bold=True), (GREEN if full else text) + (255,), anchor="rm")
         if destination:
             _text(draw, foot_at, f"\u2192 {destination}", _font(7.5), label + (255,))
     else:  # cooldown

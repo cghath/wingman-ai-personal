@@ -158,7 +158,7 @@ def test_the_quantum_drive_goes_from_spooling_to_ready_to_the_jump():
     assert quantum_phase(_quantum(spool=40), off) == ("spooling", 0.4)  # a game that sends percent
     assert quantum_phase(_quantum("aligning", spool=1.0, calibration=0.3), on) == ("calibrating", 0.3)
     assert quantum_phase(_quantum(spool=1.0, calibration=1.0), on) == ("ready", 1.0)
-    assert quantum_phase(_quantum(spool=1.0), off) == ("ready", 1.0)  # spool full counts without the flag
+    assert quantum_phase(_quantum(spool=1.0), on) == ("calibrating", 0.0)  # spooled, no destination lined up yet
     assert quantum_phase(_quantum("traveling", spool=1.0), on) == ("travel", 1.0)
     assert quantum_phase(_quantum("cooldown"), off) == ("cooldown", 0.0)
     assert quantum_phase(_quantum("off", spool=1.0), on) is None
@@ -183,7 +183,7 @@ def test_the_console_shows_the_5_0_parts_and_the_live_location():
                    "crime_stat": 2},
         "vehicle": {"class_name": "DRAK_Cutter", "manufacturer": "Drake", "instruments": {"speed": 10.0},
                     "shields": {"sent": True, "level": 0.5, "faces": []}, "health": 0.9,
-                    "quantum": _quantum(spool=1.0, destination="Nyx Gateway"), "master_mode": {"spooled": True}},
+                    "quantum": _quantum(spool=1.0, calibration=1.0, destination="Nyx Gateway"), "master_mode": {"spooled": True}},
     }
     with_dial = render(state, {"location_name": "Old place", "system": "Stanton"},
                        motion={"dial": "data:dial", "status": "data:strip"})
@@ -201,3 +201,9 @@ def test_an_older_game_keeps_the_location_from_the_log():
     text = render(state, {"location_name": "Area18", "system": "Stanton"})
     assert text.startswith("Area18 · Stanton")
     assert "Shields |" not in text and "Hull |" not in text and "Quantum drive" not in text
+
+
+def test_countermeasures_show_as_numbers_also_once_bursts_are_counted():
+    state = {"player": None, "vehicle": {"class_name": "DRAK_Cutter", "instruments": {}},
+             "weapons": {"countermeasures": {"decoy": {"count": 48, "burst": 0}, "noise": {"count": 5, "burst": 0}}}}
+    assert "Decoys 48 \u00b7 Noise 5" in render(state)
