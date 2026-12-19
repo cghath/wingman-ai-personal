@@ -54,6 +54,8 @@ MAX_DESTINATION_CHARS = 60
 # Bright pixels that must appear in the search box strip for a paste to count
 # as arrived: an empty box measures about 0, a short name over a hundred.
 TEXT_ARRIVED_INK = 40
+ROUTE_CLICKS = 3
+ROUTE_PANEL_SHOWN = 0.06  # share of lit pixels in the panel's header; 0.12 with the panel, 0 without
 
 # "Route to X", "set a course for X", "plot a route to X", "navigate to X",
 # with or without the Wingman's name and "please" in front. Group 1 is X.
@@ -366,6 +368,25 @@ class ScSetRoute(Skill):
         except Exception as e:
             self.log.warning(f"ScSetRoute: no debug picture ({e}).", server_only=True)
 
+    @staticmethod
+    def _route_panel() -> tuple[float, bytes] | None:
+        """The place on the starmap where the "Quantum Travel" panel appears once
+        a route is set: how much of its header is lit (about 0 without the panel)
+        and a small grey picture of the destination lines, to see a change.
+        None when the screen cannot be read."""
+        try:
+            from PIL import ImageGrab
+
+            image = ImageGrab.grab().convert("RGB")
+            w, h = image.size
+            header = image.crop((int(w * 0.716), int(h * 0.222), int(w * 0.858), int(h * 0.262))).resize((140, 24))
+            pixels = header.tobytes()
+            lit = sum(1 for i in range(0, len(pixels), 3) if min(pixels[i], pixels[i + 1], pixels[i + 2]) > 110)
+            lines = image.crop((int(w * 0.69), int(h * 0.29), int(w * 0.86), int(h * 0.38)))
+            return lit / (len(pixels) // 3), lines.convert("L").resize((120, 30)).tobytes()
+        except Exception:
+            return None
+
     def _run_sequence(self, destination: str, positions: dict) -> None:
         starmap_key = str(self.retrieve_custom_property_value("starmap_key", []) or "f2")
         click_pause = self._number("click_pause", 0.6)
@@ -385,10 +406,27 @@ class ScSetRoute(Skill):
         time.sleep(self._number("route_pause", 4.0))
         self._debug_shot("2-before-set-route")
 
-        self._click_at(positions["route_button"])
-        # The game works out the route after this click; closing the map too
-        # early can drop it.
-        time.sleep(max(click_pause, 1.5))
+        # Star Citizen 5.0 sometimes ignores this click. A set route shows as the
+        # "Quantum Travel" panel on the right of the starmap: while it is not
+        # there, the click is repeated.
+        before = self._route_panel()
+        self._route_confirmed = None
+        for attempt in range(ROUTE_CLICKS):
+            self._click_at(positions["route_button"])
+            # The game works out the route after this click; closing the map too
+            # early can drop it.
+            time.sleep(max(click_pause, 1.5))
+            after = self._route_panel()
+            if before is None or after is None:
+                break  # the screen cannot be read: one click, as before
+            if after[0] >= ROUTE_PANEL_SHOWN:
+                # A panel that was there before the click belongs to an older
+                # route: whether this click changed it cannot be seen (the map
+                # moves behind it). Not known.
+                self._route_confirmed = True if before[0] < ROUTE_PANEL_SHOWN else None
+                break
+            self._route_confirmed = False
+            self.log.warning(f"ScSetRoute: no route after click {attempt + 1}.", server_only=True)
         self._debug_shot("3-after-set-route")
 
         if self._flag("close_map_after", True):
@@ -457,6 +495,11 @@ Do NOT call it when the user only mentions, plans or guesses a place ("next stop
         except Exception as e:
             self.log.error(f"ScSetRoute: sequence failed: {e}", server_only=True)
             return f"Setting the route failed: {e}"
+        confirmed = getattr(self, "_route_confirmed", None)
+        if confirmed is True:
+            return f"Route set to {destination}."
+        if confirmed is False:
+            return f"The starmap did not take the route to {destination}. Try again."
         return f"Route steps done for {destination}. Check the starmap result."
 
     async def _confirm(self, from_model: bool) -> str | None:
