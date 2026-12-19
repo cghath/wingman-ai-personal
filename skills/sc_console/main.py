@@ -168,15 +168,21 @@ class ScConsole(Skill):
         face = str(self.retrieve_custom_property_value("boost_face", []) or "own")
         try:
             style = getattr(self.wingman.hud.profile, "style", None)
-            return cluster_uri(
+            boost = round(float(instruments.get("boost_reserves", 0.0)), 2)
+            # The dials only move by themselves while boosting or burning. Otherwise the frame stays out of
+            # it, so the same readings give the same picture and it is drawn once (see _cached).
+            moving = boosting or boost <= 0.2
+            return self._cached(
+                "dial",
+                cluster_uri,
                 speed=round(float(instruments.get("speed", 0.0))),
                 max_speed=self._number("max_speed", 1400, 100, 100000),
                 trend=trend,
                 fuel=round(float(instruments.get("hydrogen_fuel", 0.0)), 2),
-                boost=round(float(instruments.get("boost_reserves", 0.0)), 2),
+                boost=boost,
                 boosting=boosting,
                 boost_low=bool(instruments.get("boost_critical")),
-                frame=self._frame,
+                frame=self._frame if moving else 0,
                 pilot_face=face == "drawn",
                 faces_dir=os.path.join(self.get_generated_files_dir(), FACES_FOLDER) if face == "own" else None,
                 text_color=getattr(style, "text_color", None),
@@ -186,18 +192,41 @@ class ScConsole(Skill):
             self.log.warning(f"ScConsole: no dial ({e}), showing bars.", server_only=True)
             return None
 
+    def _cached(self, name: str, draw, **values) -> str | None:
+        """`draw(**values)`, or the picture from last time when nothing changed."""
+        key = repr(sorted(values.items(), key=lambda item: item[0]))
+        cache = self.__dict__.setdefault("_pictures", {})
+        if cache.get(name, (None, None))[0] != key:
+            cache[name] = (key, draw(**values))
+        return cache[name][1]
+
     def _status(self, vehicle: dict) -> str | None:
         """Shields, hull and the quantum drive as an image (Star Citizen 5.0 and later), or None."""
         try:
             quantum, master_mode = vehicle.get("quantum"), vehicle.get("master_mode")
             style = getattr(self.wingman.hud.profile, "style", None)
-            return strip_uri(
-                shields=vehicle.get("shields"),
-                health=vehicle.get("health"),
-                quantum=quantum,
+            phase = quantum_phase(quantum, master_mode)
+            # The jump moves on every tick; spooling, calibrating and READY on every second one. Drawing and
+            # showing a picture four times a second for minutes takes time away from the voice.
+            frame = 0
+            if animated(phase, quantum):
+                frame = self._frame if phase[0] == "travel" else self._frame // 2
+            shields = dict(vehicle.get("shields") or {})
+            for key in ("level",):
+                if key in shields:
+                    shields[key] = round(float(shields[key]), 2)
+            shields["faces"] = [round(float(face), 2) for face in shields.get("faces") or []]
+            health = vehicle.get("health")
+            return self._cached(
+                "strip",
+                strip_uri,
+                shields=shields,
+                health=None if health is None else round(float(health), 2),
+                quantum={key: (round(value, 2) if isinstance(value, float) and key in ("spool", "calibration")
+                               else (round(value) if isinstance(value, float) and key == "eta_seconds" else value))
+                         for key, value in (quantum or {}).items()},
                 master_mode=master_mode,
-                # The frame only while something moves, so a still strip is not sent again every tick.
-                frame=self._frame if animated(quantum_phase(quantum, master_mode)) else 0,
+                frame=frame,
                 text_color=getattr(style, "text_color", None),
                 accent_color=getattr(style, "accent_color", None),
             )

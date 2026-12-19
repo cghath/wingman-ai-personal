@@ -62,9 +62,12 @@ def quantum_phase(quantum: dict | None, master_mode: dict | None) -> tuple[str, 
     return "ready", 1.0
 
 
-def animated(phase: tuple[str, float] | None) -> bool:
-    """Whether the strip changes from frame to frame without the values changing."""
-    return phase is not None and phase[0] != "cooldown"
+def animated(phase: tuple[str, float] | None, quantum: dict | None = None) -> bool:
+    """Whether the strip changes from frame to frame without the values changing. Spooled and waiting for a
+    destination can last for minutes: that stands still."""
+    if phase is None or phase[0] == "cooldown":
+        return False
+    return not (phase[0] == "calibrating" and ratio((quantum or {}).get("calibration")) <= 0.0)
 
 
 def _clock(seconds: float) -> str:

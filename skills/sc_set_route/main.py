@@ -288,7 +288,9 @@ class ScSetRoute(Skill):
                 self._entered_with = "unchecked"
                 self.log.info(f"ScSetRoute: pasted '{text}' with {name} (not checked).", server_only=True)
                 return previous
-            if ink - empty >= TEXT_ARRIVED_INK:
+            # Either way counts: Star Citizen 5.0 shows "SEARCH LOCATIONS..." in the empty box, so a short
+            # name leaves less bright text than there was before.
+            if abs(ink - empty) >= TEXT_ARRIVED_INK:
                 self._entered_with = name
                 self.log.info(f"ScSetRoute: pasted '{text}' with {name}.", server_only=True)
                 return previous
