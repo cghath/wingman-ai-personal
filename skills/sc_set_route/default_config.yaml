@@ -52,7 +52,7 @@ custom_properties:
   - id: route_pause
     name: Pause before Set Route (seconds)
     hint: How long to wait after picking the result, while the map moves to it. Far destinations (another star system) need longer.
-    value: 3.5
+    value: 4.0
     required: true
     property_type: number
   - id: entry_method
